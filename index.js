@@ -29,6 +29,7 @@ const {
   handleSessionCommand,
 } = require('./src/commands/session');
 const { buildBotCommand, handleBotCommand } = require('./src/commands/bot');
+const { buildHelpCommand, handleHelpCommand } = require('./src/commands/help');
 const {
   buildRosterCommand,
   handleRosterAutocomplete,
@@ -71,6 +72,7 @@ const client = new Client({
 async function registerSlashCommands() {
   const rest = new REST({ version: '10' }).setToken(config.discord.token);
   const body = [
+    buildHelpCommand().toJSON(),
     buildAtisCommand().toJSON(),
     buildSessionCommand().toJSON(),
     buildRosterCommand().toJSON(),
@@ -86,13 +88,13 @@ async function registerSlashCommands() {
       { body }
     );
     console.log(
-      `Registered /atis, /session, /roster, and /bot slash commands for guild ${config.discord.guildId}.`
+      `Registered /help, /atis, /session, /roster, and /bot slash commands for guild ${config.discord.guildId}.`
     );
   } else {
     await rest.put(Routes.applicationCommands(config.discord.clientId), {
       body,
     });
-    console.log('Registered /atis, /session, /roster, and /bot slash commands globally.');
+    console.log('Registered /help, /atis, /session, /roster, and /bot slash commands globally.');
   }
 }
 
@@ -147,6 +149,11 @@ client.on('interactionCreate', async (interaction) => {
     }
 
     if (interaction.isChatInputCommand()) {
+      if (interaction.commandName === 'help') {
+        await handleHelpCommand(interaction);
+        return;
+      }
+
       if (interaction.commandName === 'atis') {
         await handleAtisCommand(interaction);
         return;

@@ -19,6 +19,7 @@ const { buildAtisCommand, buildAtisMessage } = require('../src/commands/atis');
 const { buildSessionCommand } = require('../src/commands/session');
 const { buildRosterCommand } = require('../src/commands/roster');
 const { buildBotCommand } = require('../src/commands/bot');
+const { buildHelpCommand } = require('../src/commands/help');
 const { parseRosterValues } = require('../src/services/roster');
 const { config } = require('../src/config');
 
@@ -28,6 +29,10 @@ console.log('Running vHKGFS Operations Bot (ATIS + Training) offline verificatio
 {
   const atisJson = buildAtisCommand().toJSON();
   assert.strictEqual(atisJson.name, 'atis');
+
+  const helpJson = buildHelpCommand().toJSON();
+  assert.strictEqual(helpJson.name, 'help');
+  assert.strictEqual(helpJson.options.length, 2);
 
   const botJson = buildBotCommand().toJSON();
   assert.strictEqual(botJson.name, 'bot');
