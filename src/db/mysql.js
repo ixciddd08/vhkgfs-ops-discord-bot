@@ -1,3 +1,4 @@
+const fs = require('fs');
 const mysql = require('mysql2/promise');
 const { config } = require('../config');
 const { toMySqlUtc, fromMySqlUtc, parseSessionIdentifier } = require('../utils/time');
@@ -78,10 +79,18 @@ function hydrateSession(row) {
   };
 }
 
-async function initDatabase() {
+function formatDbError(err) {
+  if (!err) return 'Unknown database error';
+  if (Array.isArray(err.errors) && err.errors.length > 0) {
+    return err.errors
+      .map((e) => `${e.code || e.name || 'Error'}: ${e.message || e}`)
+      .join(' | ');
+  }
+  return `${err.code ? `[${err.code}] ` : ''}${err.message || String(err)}`;
+}
+
+async function tryConnectPool({ host, socketPath }) {
   const poolOptions = {
-    host: config.mysql.host,
-    port: config.mysql.port,
     user: config.mysql.user,
     password: config.mysql.password,
     database: config.mysql.database,
@@ -90,24 +99,69 @@ async function initDatabase() {
     waitForConnections: true,
     connectionLimit: 5,
     queueLimit: 0,
+    connectTimeout: 10000,
   };
+
+  if (socketPath) {
+    poolOptions.socketPath = socketPath;
+  } else {
+    poolOptions.host = host;
+    poolOptions.port = config.mysql.port;
+  }
 
   if (config.mysql.ssl) {
     poolOptions.ssl = { rejectUnauthorized: false };
   }
 
-  pool = mysql.createPool(poolOptions);
-
-  // Verify connectivity & ensure schema exists
-  const conn = await pool.getConnection();
+  const candidatePool = mysql.createPool(poolOptions);
+  const conn = await candidatePool.getConnection();
   try {
     await conn.query("SET time_zone = '+00:00'");
     await conn.query(CREATE_TABLE_SQL);
-  } finally {
+  } catch (err) {
     conn.release();
+    await candidatePool.end().catch(() => {});
+    throw err;
+  }
+  conn.release();
+  return candidatePool;
+}
+
+async function initDatabase() {
+  const targets = [];
+  if (process.env.MYSQL_SOCKET_PATH?.trim()) {
+    targets.push({ socketPath: process.env.MYSQL_SOCKET_PATH.trim() });
+  }
+  targets.push({ host: config.mysql.host });
+  if (config.mysql.host === 'localhost') {
+    targets.push({ host: '127.0.0.1' });
+    for (const sock of ['/var/lib/mysql/mysql.sock', '/tmp/mysql.sock', '/run/mysqld/mysqld.sock']) {
+      if (fs.existsSync(sock)) {
+        targets.push({ socketPath: sock });
+      }
+    }
   }
 
-  console.log(`MySQL connected (${config.mysql.host}/${config.mysql.database}) and schema verified.`);
+  let lastErr = null;
+  for (const target of targets) {
+    const label = target.socketPath
+      ? `socket:${target.socketPath}`
+      : `${target.host}:${config.mysql.port}`;
+    try {
+      pool = await tryConnectPool(target);
+      console.log(
+        `MySQL connected (${label}/${config.mysql.database}) and schema verified.`
+      );
+      return;
+    } catch (err) {
+      lastErr = err;
+      console.error(`MySQL connection failed on ${label} — ${formatDbError(err)}`);
+    }
+  }
+
+  const wrapped = new Error(`MySQL failed: ${formatDbError(lastErr)}`);
+  wrapped.cause = lastErr;
+  throw wrapped;
 }
 
 async function closeDatabase() {

@@ -24,6 +24,8 @@ const {
 
 let botReady = false;
 let dbReady = false;
+let mysqlError = null;
+let discordError = null;
 
 // Lightweight HTTP server so cPanel / VMShost Node.js app runner stays healthy
 const healthServer = http.createServer((req, res) => {
@@ -33,8 +35,10 @@ const healthServer = http.createServer((req, res) => {
       service: 'vHKGFS Operations Discord Bot (ATIS + Training Tracker)',
       status: botReady ? 'ok' : 'starting',
       discordReady: botReady,
+      discordError,
       atisEnabled: true,
       trainingMySqlReady: dbReady,
+      mysqlError,
       googleSheetsEnabled: isSheetsEnabled(),
       utcNow: new Date().toISOString(),
     })
@@ -165,18 +169,33 @@ async function start() {
     validateRequiredConfig();
 
     if (isMysqlConfigured()) {
-      await db.initDatabase();
-      dbReady = true;
-      await initSheets();
+      try {
+        await db.initDatabase();
+        dbReady = true;
+        mysqlError = null;
+      } catch (dbErr) {
+        dbReady = false;
+        mysqlError = dbErr.message || String(dbErr);
+        console.error('MySQL startup error (continuing with /atis only):', dbErr);
+      }
     } else {
+      mysqlError = 'MYSQL_USER or MYSQL_DATABASE not set';
       console.warn(
         'MYSQL_USER / MYSQL_DATABASE not set — /atis will run normally, and /session will activate once MySQL is configured.'
       );
     }
 
-    await client.login(config.discord.token);
+    await initSheets();
+
+    try {
+      await client.login(config.discord.token);
+    } catch (loginErr) {
+      discordError = loginErr.message || String(loginErr);
+      console.error('Discord login failed:', loginErr);
+      process.exit(1);
+    }
   } catch (err) {
-    console.error('Fatal startup error:', err.message);
+    console.error('Fatal startup error:', err);
     process.exit(1);
   }
 }
