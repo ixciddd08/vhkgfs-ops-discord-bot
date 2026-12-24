@@ -6,17 +6,21 @@ const {
   MessageFlags,
 } = require('discord.js');
 const { config } = require('../config');
+const { isAdmin } = require('../utils/permissions');
 
 const ATIS_URL = 'https://atis.cad.gov.hk/ATIS/ATISweb/atis.php';
+const REFRESH_COOLDOWN_MS = 30 * 1000;
 
 let lastAtisMessage = null;
 let lastAtisKey = '';
+let lastRefreshAtMs = 0;
 let autoUpdaterHandle = null;
 
 function buildAtisCommand() {
   return new SlashCommandBuilder()
     .setName('atis')
-    .setDescription('Show Hong Kong (VHHH) Departure & Arrival ATIS');
+    .setDescription('[Admin] Show Hong Kong (VHHH) Departure & Arrival ATIS')
+    .setDMPermission(false);
 }
 
 /**
@@ -150,10 +154,19 @@ function stopAtisAutoUpdater() {
 }
 
 async function handleAtisCommand(interaction) {
+  if (!isAdmin(interaction.member, config)) {
+    return interaction.reply({
+      content:
+        'You do not have permission to use `/atis`. Required: **Admin** role.',
+      flags: MessageFlags.Ephemeral,
+    });
+  }
+
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   try {
     const data = await fetchHongKongAtis();
     lastAtisKey = `${data.departure || ''}|${data.arrival || ''}`;
+    lastRefreshAtMs = Date.now();
     lastAtisMessage = await interaction.channel.send(buildAtisMessage(data));
     await interaction.editReply('ATIS posted!');
   } catch (err) {
@@ -165,8 +178,18 @@ async function handleAtisCommand(interaction) {
 }
 
 async function handleAtisRefreshButton(interaction) {
+  const remainingMs = REFRESH_COOLDOWN_MS - (Date.now() - lastRefreshAtMs);
+  if (remainingMs > 0) {
+    const waitSec = Math.ceil(remainingMs / 1000);
+    return interaction.reply({
+      content: `ATIS was just refreshed—please wait **${waitSec}s** before refreshing again.`,
+      flags: MessageFlags.Ephemeral,
+    });
+  }
+
   await interaction.deferUpdate();
   try {
+    lastRefreshAtMs = Date.now();
     const data = await fetchHongKongAtis();
     lastAtisKey = `${data.departure || ''}|${data.arrival || ''}`;
     await interaction.editReply(buildAtisMessage(data));

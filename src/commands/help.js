@@ -58,12 +58,15 @@ async function handleHelpCommand(interaction) {
 
   // 1. Operations
   if (category === 'all' || category === 'ops') {
+    const opsLines = ['`/help [category]` — Show this command reference'];
+    if (showAdmin) {
+      opsLines.push(
+        '`/atis` *(Admin)* — Post live Hong Kong (VHHH) Departure & Arrival ATIS with auto-refresh'
+      );
+    }
     embed.addFields({
       name: 'Operations & General',
-      value: [
-        '`/help [category]` — Show this command reference',
-        '`/atis` — Post live Hong Kong (VHHH) Departure & Arrival ATIS with auto-refresh',
-      ].join('\n'),
+      value: opsLines.join('\n'),
       inline: false,
     });
   }
