@@ -97,9 +97,9 @@ async function getAccessToken() {
   return cachedToken;
 }
 
-async function sheetsRequest(pathSuffix, options = {}) {
+async function sheetsApiRequest(spreadsheetId, pathSuffix, options = {}) {
   const token = await getAccessToken();
-  const url = `${SHEETS_API_BASE}/${encodeURIComponent(config.sheets.spreadsheetId)}${pathSuffix}`;
+  const url = `${SHEETS_API_BASE}/${encodeURIComponent(spreadsheetId)}${pathSuffix}`;
   const res = await fetch(url, {
     ...options,
     headers: {
@@ -115,6 +115,10 @@ async function sheetsRequest(pathSuffix, options = {}) {
   }
 
   return res.json();
+}
+
+async function sheetsRequest(pathSuffix, options = {}) {
+  return sheetsApiRequest(config.sheets.spreadsheetId, pathSuffix, options);
 }
 
 function tabRange(cellRange) {
@@ -285,6 +289,8 @@ async function syncAllSessions(sessions) {
 module.exports = {
   SHEET_HEADERS,
   sessionToRow,
+  getAccessToken,
+  sheetsApiRequest,
   initSheets,
   isSheetsEnabled,
   syncSessionRow,

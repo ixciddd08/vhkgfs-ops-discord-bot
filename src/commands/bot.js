@@ -81,6 +81,13 @@ async function handleBotCommand(interaction, runtime) {
           inline: true,
         },
         {
+          name: 'Crew Roster Sync',
+          value: status.rosterEnabled
+            ? `Enabled (\`${config.sheets.rosterTabName}\`)`
+            : 'Disabled (set `ROSTER_SHEETS_SPREADSHEET_ID`)',
+          inline: true,
+        },
+        {
           name: 'ATIS Module',
           value: `Active (auto-refresh every **${config.atis.updateIntervalMinutes}m**)`,
           inline: true,

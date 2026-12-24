@@ -13,6 +13,7 @@ const {
 } = require('./src/config');
 const db = require('./src/db/mysql');
 const { initSheets, isSheetsEnabled } = require('./src/services/sheets');
+const { initRoster, isRosterEnabled } = require('./src/services/roster');
 const { startScheduler, stopScheduler } = require('./src/services/scheduler');
 const {
   buildAtisCommand,
@@ -28,6 +29,11 @@ const {
   handleSessionCommand,
 } = require('./src/commands/session');
 const { buildBotCommand, handleBotCommand } = require('./src/commands/bot');
+const {
+  buildRosterCommand,
+  handleRosterAutocomplete,
+  handleRosterCommand,
+} = require('./src/commands/roster');
 
 const startedAt = Date.now();
 let botReady = false;
@@ -48,6 +54,7 @@ const healthServer = http.createServer((req, res) => {
       trainingMySqlReady: dbReady,
       mysqlError,
       googleSheetsEnabled: isSheetsEnabled(),
+      crewRosterEnabled: isRosterEnabled(),
       utcNow: new Date().toISOString(),
     })
   );
@@ -66,6 +73,7 @@ async function registerSlashCommands() {
   const body = [
     buildAtisCommand().toJSON(),
     buildSessionCommand().toJSON(),
+    buildRosterCommand().toJSON(),
     buildBotCommand().toJSON(),
   ];
 
@@ -78,13 +86,13 @@ async function registerSlashCommands() {
       { body }
     );
     console.log(
-      `Registered /atis, /session, and /bot slash commands for guild ${config.discord.guildId}.`
+      `Registered /atis, /session, /roster, and /bot slash commands for guild ${config.discord.guildId}.`
     );
   } else {
     await rest.put(Routes.applicationCommands(config.discord.clientId), {
       body,
     });
-    console.log('Registered /atis, /session, and /bot slash commands globally.');
+    console.log('Registered /atis, /session, /roster, and /bot slash commands globally.');
   }
 }
 
@@ -113,6 +121,8 @@ client.on('interactionCreate', async (interaction) => {
           return interaction.respond([]);
         }
         await handleAutocomplete(interaction, db);
+      } else if (interaction.commandName === 'roster') {
+        await handleRosterAutocomplete(interaction);
       }
       return;
     }
@@ -150,9 +160,15 @@ client.on('interactionCreate', async (interaction) => {
             dbReady,
             mysqlError,
             sheetsEnabled: isSheetsEnabled(),
+            rosterEnabled: isRosterEnabled(),
           }),
           restart: () => shutdown('DISCORD_RESTART_COMMAND', 1),
         });
+        return;
+      }
+
+      if (interaction.commandName === 'roster') {
+        await handleRosterCommand(interaction);
         return;
       }
 
@@ -209,6 +225,7 @@ async function start() {
     }
 
     await initSheets();
+    await initRoster();
 
     try {
       await client.login(config.discord.token);

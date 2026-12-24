@@ -17,7 +17,9 @@ const {
 const { SHEET_HEADERS, sessionToRow } = require('../src/services/sheets');
 const { buildAtisCommand, buildAtisMessage } = require('../src/commands/atis');
 const { buildSessionCommand } = require('../src/commands/session');
+const { buildRosterCommand } = require('../src/commands/roster');
 const { buildBotCommand } = require('../src/commands/bot');
+const { parseRosterValues } = require('../src/services/roster');
 const { config } = require('../src/config');
 
 console.log('Running vHKGFS Operations Bot (ATIS + Training) offline verification tests...\n');
@@ -30,6 +32,22 @@ console.log('Running vHKGFS Operations Bot (ATIS + Training) offline verificatio
   const botJson = buildBotCommand().toJSON();
   assert.strictEqual(botJson.name, 'bot');
   assert.strictEqual(botJson.options.length, 2);
+
+  const rosterJson = buildRosterCommand().toJSON();
+  assert.strictEqual(rosterJson.name, 'roster');
+  assert.strictEqual(rosterJson.options.length, 4);
+
+  const parsedRoster = parseRosterValues([
+    ['Name', 'VATSIM CID', 'ID', 'Active'],
+    ['John Doe', '1234567', 'GFS99', 'TRUE'],
+    ['Jane Smith', '7654321', 'GFS98', 'FALSE'],
+    ['Last Updated: 13/12/2026'],
+  ]);
+  assert.strictEqual(parsedRoster.members.length, 2);
+  assert.strictEqual(parsedRoster.members[0].active, true);
+  assert.strictEqual(parsedRoster.members[1].active, false);
+  assert.strictEqual(parsedRoster.lastUpdatedRowNumber, 4);
+  assert.strictEqual(parsedRoster.lastUpdatedColIndex, 0);
 
   const msg = buildAtisMessage({
     departure: 'VHHH DEP ATIS T 1200Z RWY 07R QNH 1014HPA',
@@ -102,8 +120,8 @@ console.log('Running vHKGFS Operations Bot (ATIS + Training) offline verificatio
   assert.strictEqual(isAdmin(adminMember, fakeConfig), true);
   assert.strictEqual(isMentor(traineeMember, fakeConfig), false);
   assert.strictEqual(
-    formatUserLabel({ username: 'pilot1', globalName: 'GFS24' }),
-    'GFS24 (@pilot1)'
+    formatUserLabel({ username: 'pilot1', globalName: 'GFS00' }),
+    'GFS00 (@pilot1)'
   );
   console.log('PASS: Role permission checks');
 }

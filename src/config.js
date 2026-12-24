@@ -98,6 +98,9 @@ const config = {
   sheets: {
     spreadsheetId: process.env.GOOGLE_SHEETS_SPREADSHEET_ID?.trim() || '',
     tabName: process.env.GOOGLE_SHEETS_TAB_NAME?.trim() || 'Training Sessions',
+    rosterSpreadsheetId:
+      process.env.ROSTER_SHEETS_SPREADSHEET_ID?.trim() || '',
+    rosterTabName: process.env.ROSTER_SHEETS_TAB_NAME?.trim() || 'Crew List',
     ...loadGoogleServiceAccount(),
   },
   port: parsePositiveInt(process.env.PORT, 3000),
