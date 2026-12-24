@@ -61,7 +61,8 @@ async function handleHelpCommand(interaction) {
     const opsLines = ['`/help [category]` — Show this command reference'];
     if (showAdmin) {
       opsLines.push(
-        '`/atis` *(Admin)* — Post live Hong Kong (VHHH) Departure & Arrival ATIS with auto-refresh'
+        '`/atis` *(Admin)* — Post live Hong Kong (VHHH) Departure & Arrival ATIS with auto-refresh',
+        '`/announce` *(Admin)* — Compose & preview a branded vHKGFS announcement via modal'
       );
     }
     embed.addFields({

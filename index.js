@@ -31,6 +31,12 @@ const {
 const { buildBotCommand, handleBotCommand } = require('./src/commands/bot');
 const { buildHelpCommand, handleHelpCommand } = require('./src/commands/help');
 const {
+  buildAnnounceCommand,
+  handleAnnounceCommand,
+  handleAnnounceModal,
+  handleAnnounceButton,
+} = require('./src/commands/announce');
+const {
   buildRosterCommand,
   handleRosterAutocomplete,
   handleRosterCommand,
@@ -74,6 +80,7 @@ async function registerSlashCommands() {
   const body = [
     buildHelpCommand().toJSON(),
     buildAtisCommand().toJSON(),
+    buildAnnounceCommand().toJSON(),
     buildSessionCommand().toJSON(),
     buildRosterCommand().toJSON(),
     buildBotCommand().toJSON(),
@@ -88,13 +95,13 @@ async function registerSlashCommands() {
       { body }
     );
     console.log(
-      `Registered /help, /atis, /session, /roster, and /bot slash commands for guild ${config.discord.guildId}.`
+      `Registered /help, /atis, /announce, /session, /roster, and /bot slash commands for guild ${config.discord.guildId}.`
     );
   } else {
     await rest.put(Routes.applicationCommands(config.discord.clientId), {
       body,
     });
-    console.log('Registered /help, /atis, /session, /roster, and /bot slash commands globally.');
+    console.log('Registered /help, /atis, /announce, /session, /roster, and /bot slash commands globally.');
   }
 }
 
@@ -129,9 +136,23 @@ client.on('interactionCreate', async (interaction) => {
       return;
     }
 
+    if (interaction.isModalSubmit()) {
+      if (interaction.customId.startsWith('announce_modal:')) {
+        await handleAnnounceModal(interaction);
+      }
+      return;
+    }
+
     if (interaction.isButton()) {
       if (interaction.customId === 'refresh_atis') {
         await handleAtisRefreshButton(interaction);
+        return;
+      }
+      if (
+        interaction.customId.startsWith('announce_send:') ||
+        interaction.customId.startsWith('announce_cancel:')
+      ) {
+        await handleAnnounceButton(interaction);
         return;
       }
       if (interaction.customId.startsWith('session_page:')) {
@@ -156,6 +177,11 @@ client.on('interactionCreate', async (interaction) => {
 
       if (interaction.commandName === 'atis') {
         await handleAtisCommand(interaction);
+        return;
+      }
+
+      if (interaction.commandName === 'announce') {
+        await handleAnnounceCommand(interaction);
         return;
       }
 

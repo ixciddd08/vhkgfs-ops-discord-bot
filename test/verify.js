@@ -20,6 +20,10 @@ const { buildSessionCommand } = require('../src/commands/session');
 const { buildRosterCommand } = require('../src/commands/roster');
 const { buildBotCommand } = require('../src/commands/bot');
 const { buildHelpCommand } = require('../src/commands/help');
+const {
+  buildAnnounceCommand,
+  buildAnnouncementPayload,
+} = require('../src/commands/announce');
 const { parseRosterValues } = require('../src/services/roster');
 const { config } = require('../src/config');
 
@@ -33,6 +37,24 @@ console.log('Running vHKGFS Operations Bot (ATIS + Training) offline verificatio
   const helpJson = buildHelpCommand().toJSON();
   assert.strictEqual(helpJson.name, 'help');
   assert.strictEqual(helpJson.options.length, 2);
+
+  const announceJson = buildAnnounceCommand().toJSON();
+  assert.strictEqual(announceJson.name, 'announce');
+  assert.strictEqual(announceJson.options.length, 5);
+  const announcePayload = buildAnnouncementPayload({
+    type: 'event',
+    title: 'Test Exercise',
+    body: 'Test announcement body',
+    authorTag: 'Admin (@admin)',
+    ping: 'none',
+    roleId: null,
+    imageUrl: null,
+    footerText: 'Operations',
+    buttonLabel: 'Open Link',
+    buttonUrl: 'https://vhkgfs.org',
+  });
+  assert.strictEqual(announcePayload.embeds.length, 1);
+  assert.strictEqual(announcePayload.components.length, 1);
 
   const botJson = buildBotCommand().toJSON();
   assert.strictEqual(botJson.name, 'bot');
