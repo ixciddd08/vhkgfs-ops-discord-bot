@@ -6,6 +6,13 @@ This project follows [Semantic Versioning](https://semver.org/): `vMAJOR.MINOR.P
 
 ---
 
+## [1.4.0] — 2026-12-24
+### Added
+- **Training Forum Auto-Template (`TRAINING_FORUM_CHANNEL_ID`)**: Automatically replies inside new `#training-requests` forum posts with a welcome checklist (`Fleet: Rotary / Fixed Wing`, `Availability (UTC)`, and `Notes` — mentor ping disabled by default via `TRAINING_FORUM_PING_MENTORS=false`).
+- Training Forum Auto-Template status line inside **`/bot status`**.
+
+---
+
 ## [1.3.0] — 2026-12-24
 ### Added
 - **Admin-only `/announce` command** with Discord Modal composer, 5 branded embed styles (`General Notice`, `Training Notice`, `Event / Exercise`, `Recruitment`, `Urgent Alert`), optional pings (`@everyone`, `@here`, or specific role), optional banner image, optional link button, and ephemeral preview with `Send Announcement` / `Cancel` confirmation.

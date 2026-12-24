@@ -10,6 +10,7 @@ const db = require('./src/db/mysql');
 const { initSheets, isSheetsEnabled } = require('./src/services/sheets');
 const { initRoster, isRosterEnabled } = require('./src/services/roster');
 const { startScheduler, stopScheduler } = require('./src/services/scheduler');
+const { handleForumThreadCreate } = require('./src/services/forumTemplate');
 const {
   buildAtisCommand,
   startAtisAutoUpdater,
@@ -115,6 +116,11 @@ client.once('clientReady', async () => {
   if (dbReady) {
     startScheduler(client, db);
   }
+});
+
+client.on('threadCreate', async (thread, newlyCreated) => {
+  if (!newlyCreated) return;
+  await handleForumThreadCreate(thread);
 });
 
 client.on('interactionCreate', async (interaction) => {

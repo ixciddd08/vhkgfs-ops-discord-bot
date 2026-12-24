@@ -101,6 +101,13 @@ async function handleBotCommand(interaction, runtime) {
           inline: true,
         },
         {
+          name: 'Training Forum Auto-Template',
+          value: config.discord.trainingForumChannelId
+            ? `<#${config.discord.trainingForumChannelId}> (Ping Mentors: **${config.discord.trainingForumPingMentors ? 'On' : 'Off'}**)`
+            : 'Disabled (set `TRAINING_FORUM_CHANNEL_ID`)',
+          inline: true,
+        },
+        {
           name: 'Reminder Channel',
           value: reminderChannelId
             ? `<#${reminderChannelId}> (+ DMs)`

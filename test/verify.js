@@ -24,6 +24,7 @@ const {
   buildAnnounceCommand,
   buildAnnouncementPayload,
 } = require('../src/commands/announce');
+const { buildForumWelcomeMessage } = require('../src/services/forumTemplate');
 const { parseRosterValues } = require('../src/services/roster');
 const { config } = require('../src/config');
 
@@ -55,6 +56,17 @@ console.log('Running vHKGFS Operations Bot (ATIS + Training) offline verificatio
   });
   assert.strictEqual(announcePayload.embeds.length, 1);
   assert.strictEqual(announcePayload.components.length, 1);
+
+  const forumMsg = buildForumWelcomeMessage({
+    ownerId: '2000',
+    pingMentors: false,
+    mentorRoleIds: ['111'],
+  });
+  const forumDesc = forumMsg.embeds[0].toJSON().description;
+  assert.ok(forumDesc.includes('Rotary'));
+  assert.ok(forumDesc.includes('Fixed Wing'));
+  assert.ok(!forumDesc.includes('Topic / Module'));
+  assert.deepStrictEqual(forumMsg.allowedMentions.roles, []);
 
   const botJson = buildBotCommand().toJSON();
   assert.strictEqual(botJson.name, 'bot');
