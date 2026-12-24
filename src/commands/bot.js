@@ -6,6 +6,7 @@ const {
 const { config } = require('../config');
 const { isAdmin, isMentor, formatUserLabel } = require('../utils/permissions');
 const { formatUtc } = require('../utils/time');
+const { version } = require('../../package.json');
 
 function buildBotCommand() {
   return new SlashCommandBuilder()
@@ -63,7 +64,7 @@ async function handleBotCommand(interaction, runtime) {
       .addFields(
         {
           name: 'Bot & Uptime',
-          value: `Online (\`${interaction.client.user.tag}\`)\nUptime: **${formatUptime(Date.now() - status.startedAt)}** | Node \`${process.version}\``,
+          value: `Online (\`${interaction.client.user.tag}\`) — **v${version}**\nUptime: **${formatUptime(Date.now() - status.startedAt)}** | Node \`${process.version}\``,
           inline: false,
         },
         {

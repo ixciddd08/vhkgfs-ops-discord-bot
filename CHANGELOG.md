@@ -1,0 +1,50 @@
+# Changelog
+
+All notable changes to **vHKGFS Operations Discord Bot** are documented in this file.
+
+This project follows [Semantic Versioning](https://semver.org/): `vMAJOR.MINOR.PATCH`.
+
+---
+
+## [1.3.0] — 2026-12-24
+### Added
+- **Admin-only `/announce` command** with Discord Modal composer, 5 branded embed styles (`General Notice`, `Training Notice`, `Event / Exercise`, `Recruitment`, `Urgent Alert`), optional pings (`@everyone`, `@here`, or specific role), optional banner image, optional link button, and ephemeral preview with `Send Announcement` / `Cancel` confirmation.
+- **Role-aware `/help` command** with category filtering and Admin-only `post_publicly` option.
+- **Versioning & Release Tracking:** Added `CHANGELOG.md`, live version display in `/bot status`, and `version` field in the HTTP health-check endpoint.
+
+### Changed
+- Restricted **`/atis`** slash command to **Admins** (everyone can still click the `Refresh ATIS` button).
+- Added a **30-second anti-spam cooldown** on the `Refresh ATIS` button to avoid overloading CAD ATISweb.
+
+---
+
+## [1.2.0] — 2026-12-24
+### Added
+- **Crew Operations Roster (`/roster`)** synced live with the `Crew List` Google Sheet:
+  - `/roster add` *(Admin)* — Adds a crew member with duplicate CID/callsign checks and auto-updates `Last Updated:`.
+  - `/roster status` *(Admin)* — Toggles a member between `Active` and `Inactive` with autocomplete.
+  - `/roster remove` *(Admin)* — Removes a crew member and updates `Last Updated:`.
+  - `/roster list` *(Mentor/Admin)* — Displays the full roster sorted by callsign with active/inactive counts.
+- Crew Roster sync status line inside **`/bot status`**.
+
+---
+
+## [1.1.0] — 2026-12-24
+### Added
+- **`/bot status`** *(Mentor/Admin)* — Displays live uptime, Node.js version, MySQL, Google Sheets, ATIS, and channel status.
+- **`/bot restart`** *(Admin)* — Gracefully shuts down the process so the host container restarts cleanly.
+- **`REMINDER_CHANNEL_ID`** support so 30-min and 5-min reminders post in a Discord channel (pinging trainee & mentor) in addition to DMs.
+
+### Fixed
+- Resolved `discord.js` deprecation warnings (`clientReady` event and `MessageFlags.Ephemeral`).
+
+---
+
+## [1.0.0] — 2026-12-24
+### Added
+- Combined **VHHH ATIS (`/atis`)** and **Training Tracker (`/session`)** into one self-hosted Node.js bot.
+- Full `/session` suite: `add`, `edit`, `complete`, `cancel`, `list`, `all`, `view`, `history`, `mine`, `stats`, `export`, and `sync-sheets`.
+- Primary **MySQL** storage with automatic schema creation, localhost/IPv4/socket fallback, and detailed connection diagnostics.
+- Lightweight **Google Sheets API v4** service-account sync.
+- Restart-safe **30-min / 5-min reminders** and **2-hour post-start mentor auto-nudge** scheduler.
+- Built-in HTTP health-check server for cPanel / VMShost hosting.

@@ -1,11 +1,6 @@
 const http = require('http');
-const {
-  Client,
-  GatewayIntentBits,
-  REST,
-  Routes,
-  MessageFlags,
-} = require('discord.js');
+const { Client, GatewayIntentBits, REST, Routes, MessageFlags } = require('discord.js');
+const { version } = require('./package.json');
 const {
   config,
   isMysqlConfigured,
@@ -54,6 +49,7 @@ const healthServer = http.createServer((req, res) => {
   res.end(
     JSON.stringify({
       service: 'vHKGFS Operations Discord Bot (ATIS + Training Tracker)',
+      version,
       status: botReady ? 'ok' : 'starting',
       discordReady: botReady,
       discordError,
