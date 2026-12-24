@@ -17,6 +17,7 @@ const {
 const { SHEET_HEADERS, sessionToRow } = require('../src/services/sheets');
 const { buildAtisCommand, buildAtisMessage } = require('../src/commands/atis');
 const { buildSessionCommand } = require('../src/commands/session');
+const { buildBotCommand } = require('../src/commands/bot');
 const { config } = require('../src/config');
 
 console.log('Running vHKGFS Operations Bot (ATIS + Training) offline verification tests...\n');
@@ -25,6 +26,10 @@ console.log('Running vHKGFS Operations Bot (ATIS + Training) offline verificatio
 {
   const atisJson = buildAtisCommand().toJSON();
   assert.strictEqual(atisJson.name, 'atis');
+
+  const botJson = buildBotCommand().toJSON();
+  assert.strictEqual(botJson.name, 'bot');
+  assert.strictEqual(botJson.options.length, 2);
 
   const msg = buildAtisMessage({
     departure: 'VHHH DEP ATIS T 1200Z RWY 07R QNH 1014HPA',

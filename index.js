@@ -27,7 +27,9 @@ const {
   handlePaginationButton,
   handleSessionCommand,
 } = require('./src/commands/session');
+const { buildBotCommand, handleBotCommand } = require('./src/commands/bot');
 
+const startedAt = Date.now();
 let botReady = false;
 let dbReady = false;
 let mysqlError = null;
@@ -64,6 +66,7 @@ async function registerSlashCommands() {
   const body = [
     buildAtisCommand().toJSON(),
     buildSessionCommand().toJSON(),
+    buildBotCommand().toJSON(),
   ];
 
   if (config.discord.guildId) {
@@ -75,13 +78,13 @@ async function registerSlashCommands() {
       { body }
     );
     console.log(
-      `Registered /atis and /session slash commands for guild ${config.discord.guildId}.`
+      `Registered /atis, /session, and /bot slash commands for guild ${config.discord.guildId}.`
     );
   } else {
     await rest.put(Routes.applicationCommands(config.discord.clientId), {
       body,
     });
-    console.log('Registered /atis and /session slash commands globally.');
+    console.log('Registered /atis, /session, and /bot slash commands globally.');
   }
 }
 
@@ -136,6 +139,20 @@ client.on('interactionCreate', async (interaction) => {
     if (interaction.isChatInputCommand()) {
       if (interaction.commandName === 'atis') {
         await handleAtisCommand(interaction);
+        return;
+      }
+
+      if (interaction.commandName === 'bot') {
+        await handleBotCommand(interaction, {
+          getStatus: () => ({
+            startedAt,
+            botReady,
+            dbReady,
+            mysqlError,
+            sheetsEnabled: isSheetsEnabled(),
+          }),
+          restart: () => shutdown('DISCORD_RESTART_COMMAND', 1),
+        });
         return;
       }
 
@@ -206,8 +223,8 @@ async function start() {
   }
 }
 
-async function shutdown(signal) {
-  console.log(`Received ${signal}, shutting down gracefully...`);
+async function shutdown(signal, exitCode = 0) {
+  console.log(`Received ${signal}, shutting down gracefully (exit code ${exitCode})...`);
   stopAtisAutoUpdater();
   stopScheduler();
   try {
@@ -220,8 +237,8 @@ async function shutdown(signal) {
   } catch {
     // ignore
   }
-  healthServer.close(() => process.exit(0));
-  setTimeout(() => process.exit(0), 3000).unref();
+  healthServer.close(() => process.exit(exitCode));
+  setTimeout(() => process.exit(exitCode), 3000).unref();
 }
 
 process.on('SIGINT', () => shutdown('SIGINT'));
