@@ -1,7 +1,10 @@
 const { config } = require('../config');
 const { buildTrainingLogEmbed, buildDmEmbed } = require('./embeds');
 
-async function sendUserDmOrFallback(client, { userId, embed, session }) {
+async function sendUserDmOrFallback(
+  client,
+  { userId, embed, session, skipFallbackChannel = false }
+) {
   try {
     const user = await client.users.fetch(userId);
     await user.send({ embeds: [embed] });
@@ -26,7 +29,7 @@ async function sendUserDmOrFallback(client, { userId, embed, session }) {
     }
 
     // Fallback 2: configured fallback channel
-    if (config.discord.reminderFallbackChannelId) {
+    if (!skipFallbackChannel && config.discord.reminderFallbackChannelId) {
       try {
         const ch = await client.channels.fetch(
           config.discord.reminderFallbackChannelId
@@ -52,7 +55,41 @@ async function sendUserDmOrFallback(client, { userId, embed, session }) {
   }
 }
 
-async function notifyParticipants(client, { session, type, extra = {} }) {
+async function postReminderChannelMessage(client, { session, embed }) {
+  const channelId =
+    config.discord.reminderChannelId ||
+    config.discord.reminderFallbackChannelId;
+  if (!channelId) return { posted: false, reason: 'REMINDER_CHANNEL_ID not configured' };
+
+  try {
+    const channel = await client.channels.fetch(channelId);
+    if (!channel || !channel.isTextBased()) {
+      return { posted: false, reason: 'Reminder channel is not text-based' };
+    }
+
+    const mentions = Array.from(
+      new Set([session.trainee_id, session.mentor_id].filter(Boolean))
+    )
+      .map((id) => `<@${id}>`)
+      .join(' ');
+
+    await channel.send({
+      content: mentions,
+      embeds: [embed],
+    });
+    return { posted: true, channelId };
+  } catch (err) {
+    console.error(
+      `Failed to post reminder to channel (${channelId}) for ${session.session_code}: ${err.message}`
+    );
+    return { posted: false, reason: err.message };
+  }
+}
+
+async function notifyParticipants(
+  client,
+  { session, type, extra = {}, skipFallbackChannel = false }
+) {
   const embed = buildDmEmbed({ type, session, extra });
   const recipientIds = Array.from(
     new Set([session.trainee_id, session.mentor_id].filter(Boolean))
@@ -60,7 +97,12 @@ async function notifyParticipants(client, { session, type, extra = {} }) {
 
   const results = [];
   for (const userId of recipientIds) {
-    const res = await sendUserDmOrFallback(client, { userId, embed, session });
+    const res = await sendUserDmOrFallback(client, {
+      userId,
+      embed,
+      session,
+      skipFallbackChannel,
+    });
     results.push(res);
   }
   return results;
@@ -159,6 +201,7 @@ function summarizeDelivery(results) {
 
 module.exports = {
   sendUserDmOrFallback,
+  postReminderChannelMessage,
   notifyParticipants,
   upsertTrainingLogMessage,
   postThreadConfirmation,

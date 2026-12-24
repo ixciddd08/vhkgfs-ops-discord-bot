@@ -67,6 +67,7 @@ const config = {
     mentorRoleIds: parseIdList(process.env.MENTOR_ROLE_IDS),
     adminRoleIds: parseIdList(process.env.ADMIN_ROLE_IDS),
     trainingLogChannelId: process.env.TRAINING_LOG_CHANNEL_ID?.trim() || '',
+    reminderChannelId: process.env.REMINDER_CHANNEL_ID?.trim() || '',
     reminderFallbackChannelId:
       process.env.REMINDER_FALLBACK_CHANNEL_ID?.trim() || '',
   },

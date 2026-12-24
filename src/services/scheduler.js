@@ -1,10 +1,34 @@
 const { config } = require('../config');
 const { buildDmEmbed } = require('./embeds');
-const { notifyParticipants, sendUserDmOrFallback } = require('./notifications');
+const {
+  notifyParticipants,
+  postReminderChannelMessage,
+  sendUserDmOrFallback,
+} = require('./notifications');
 
 let intervalHandle = null;
 let initialTimeoutHandle = null;
 let isTicking = false;
+
+async function dispatchReminder(client, session, minutesBefore) {
+  const reminderEmbed = buildDmEmbed({
+    type: 'reminder',
+    session,
+    extra: { minutesBefore },
+  });
+
+  const channelRes = await postReminderChannelMessage(client, {
+    session,
+    embed: reminderEmbed,
+  });
+
+  await notifyParticipants(client, {
+    session,
+    type: 'reminder',
+    extra: { minutesBefore },
+    skipFallbackChannel: channelRes.posted,
+  });
+}
 
 async function runSchedulerTick(client, db) {
   if (isTicking) return;
@@ -23,11 +47,7 @@ async function runSchedulerTick(client, db) {
       console.log(
         `Sending ${config.reminders.firstMinutes}m reminder for ${session.session_code}`
       );
-      await notifyParticipants(client, {
-        session,
-        type: 'reminder',
-        extra: { minutesBefore: config.reminders.firstMinutes },
-      });
+      await dispatchReminder(client, session, config.reminders.firstMinutes);
     }
 
     for (const session of dueSecond) {
@@ -36,11 +56,7 @@ async function runSchedulerTick(client, db) {
       console.log(
         `Sending ${config.reminders.secondMinutes}m reminder for ${session.session_code}`
       );
-      await notifyParticipants(client, {
-        session,
-        type: 'reminder',
-        extra: { minutesBefore: config.reminders.secondMinutes },
-      });
+      await dispatchReminder(client, session, config.reminders.secondMinutes);
     }
 
     // 2. Post-session mentor auto-nudge (default 2 hours after start if still Scheduled)

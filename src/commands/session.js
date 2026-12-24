@@ -5,6 +5,7 @@ const {
   ButtonBuilder,
   ButtonStyle,
   AttachmentBuilder,
+  MessageFlags,
 } = require('discord.js');
 const { config } = require('../config');
 const {
@@ -442,7 +443,7 @@ async function handlePaginationButton(interaction, db) {
   if (!state) {
     await interaction.reply({
       content: 'This list has expired. Please run the command again.',
-      ephemeral: true,
+      flags: MessageFlags.Ephemeral,
     });
     return true;
   }
@@ -453,7 +454,7 @@ async function handlePaginationButton(interaction, db) {
   ) {
     await interaction.reply({
       content: 'Only the user who ran this command (or a Mentor/Admin) can change pages.',
-      ephemeral: true,
+      flags: MessageFlags.Ephemeral,
     });
     return true;
   }
@@ -509,20 +510,20 @@ async function handleSessionCommand(interaction, db) {
   if (adminOnlySubs.includes(sub) && !callerIsAdmin) {
     return interaction.reply({
       content: denyMessage('Admin'),
-      ephemeral: true,
+      flags: MessageFlags.Ephemeral,
     });
   }
 
   if (mentorOnlySubs.includes(sub) && !callerIsMentor) {
     return interaction.reply({
       content: denyMessage('Mentor / Training Staff'),
-      ephemeral: true,
+      flags: MessageFlags.Ephemeral,
     });
   }
 
   // -------------------- /session add --------------------
   if (sub === 'add') {
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
     const trainee = interaction.options.getUser('trainee', true);
     const rawDateTime = interaction.options.getString('datetime', true);
@@ -586,7 +587,7 @@ async function handleSessionCommand(interaction, db) {
 
   // -------------------- /session edit --------------------
   if (sub === 'edit') {
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
     const idInput = interaction.options.getString('id', true);
     const existing = await db.getSessionByIdentifier(idInput, interaction.guildId);
@@ -674,7 +675,7 @@ async function handleSessionCommand(interaction, db) {
 
   // -------------------- /session complete --------------------
   if (sub === 'complete') {
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
     const idInput = interaction.options.getString('id', true);
     const outcome = interaction.options.getString('outcome', true);
@@ -732,7 +733,7 @@ async function handleSessionCommand(interaction, db) {
 
   // -------------------- /session cancel --------------------
   if (sub === 'cancel') {
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
     const idInput = interaction.options.getString('id', true);
     const reason = interaction.options.getString('reason')?.trim() || null;
@@ -775,7 +776,7 @@ async function handleSessionCommand(interaction, db) {
 
   // -------------------- /session view --------------------
   if (sub === 'view') {
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
     const idInput = interaction.options.getString('id', true);
     const session = await db.getSessionByIdentifier(idInput, interaction.guildId);
@@ -803,7 +804,7 @@ async function handleSessionCommand(interaction, db) {
 
   // -------------------- /session list | all | history | mine --------------------
   if (['list', 'all', 'history', 'mine'].includes(sub)) {
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
     let status = 'All';
     let traineeId = null;
@@ -892,14 +893,14 @@ async function handleSessionCommand(interaction, db) {
 
   // -------------------- /session stats --------------------
   if (sub === 'stats') {
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const stats = await db.getStats(interaction.guildId);
     return interaction.editReply({ embeds: [buildStatsEmbed(stats)] });
   }
 
   // -------------------- /session export --------------------
   if (sub === 'export') {
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const statusFilter = interaction.options.getString('status') || 'All';
     const allSessions = await db.getAllSessions(interaction.guildId);
     const filtered =
@@ -925,7 +926,7 @@ async function handleSessionCommand(interaction, db) {
 
   // -------------------- /session sync-sheets --------------------
   if (sub === 'sync-sheets') {
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     try {
       const allSessions = await db.getAllSessions(interaction.guildId);
       const { count } = await syncAllSessions(allSessions);

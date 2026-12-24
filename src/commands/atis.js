@@ -3,6 +3,7 @@ const {
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
+  MessageFlags,
 } = require('discord.js');
 const { config } = require('../config');
 
@@ -149,7 +150,7 @@ function stopAtisAutoUpdater() {
 }
 
 async function handleAtisCommand(interaction) {
-  await interaction.deferReply({ ephemeral: true });
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   try {
     const data = await fetchHongKongAtis();
     lastAtisKey = `${data.departure || ''}|${data.arrival || ''}`;

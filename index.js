@@ -1,5 +1,11 @@
 const http = require('http');
-const { Client, GatewayIntentBits, REST, Routes } = require('discord.js');
+const {
+  Client,
+  GatewayIntentBits,
+  REST,
+  Routes,
+  MessageFlags,
+} = require('discord.js');
 const {
   config,
   isMysqlConfigured,
@@ -79,7 +85,7 @@ async function registerSlashCommands() {
   }
 }
 
-client.once('ready', async () => {
+client.once('clientReady', async () => {
   botReady = true;
   console.log(`Logged in as ${client.user.tag}`);
 
@@ -118,7 +124,7 @@ client.on('interactionCreate', async (interaction) => {
           await interaction.reply({
             content:
               'Training database (MySQL) is not connected yet. Check MYSQL_* settings in `.env`.',
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -138,7 +144,7 @@ client.on('interactionCreate', async (interaction) => {
           await interaction.reply({
             content:
               'Training commands are currently inactive because MySQL is not configured/connected. Add `MYSQL_*` settings in `.env` and restart the bot.',
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -156,7 +162,7 @@ client.on('interactionCreate', async (interaction) => {
           components: [],
         });
       } else if (interaction.isRepliable()) {
-        await interaction.reply({ content: errorMsg, ephemeral: true });
+        await interaction.reply({ content: errorMsg, flags: MessageFlags.Ephemeral });
       }
     } catch {
       // Ignore secondary reply errors
