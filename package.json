@@ -1,0 +1,18 @@
+{
+  "name": "vhkgfs-ops-discord-bot",
+  "version": "1.0.0",
+  "description": "Combined vHKGFS Operations Discord Bot: VHHH ATIS (/atis) + Training Tracker (/session) with MySQL, Google Sheets sync, UTC reminders, and #training-log embeds.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node test/verify.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "discord.js": "^14.16.3",
+    "dotenv": "^16.4.5",
+    "mysql2": "^3.11.5"
+  }
+}

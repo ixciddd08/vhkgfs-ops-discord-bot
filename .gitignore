@@ -1,0 +1,11 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.log
+*.pem
+*.key
+service-account*.json
+google-credentials*.json
+*vhkgfs-vsoa*.json
+*-credentials*.json

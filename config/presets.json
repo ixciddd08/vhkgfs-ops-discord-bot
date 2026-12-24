@@ -1,0 +1,31 @@
+{
+  "topics": [
+    "Indoctrination & SOP Briefing",
+    "Hong Kong VFR Airspace & Passes (TCP / ESP / PSH)",
+    "VHHH / VHSK Circuits & VATSIM ATC Procedures",
+    "Rotary Type Conversion",
+    "Hover, Confined Area & Helipad Ops",
+    "SAR / Mountain Winch & Hoist Ops",
+    "Offshore / Ship Deck Landing",
+    "Night / NVG Operations",
+    "Fixed Wing Type Conversion",
+    "IFR / Instrument Approaches",
+    "Maritime Patrol & Recon Ops",
+    "Stage Check",
+    "Final Checkride",
+    "Recurrent / Proficiency Check"
+  ],
+  "aircraft": [
+    "H160 (Rotary)",
+    "MH60 (Rotary)",
+    "EC75 (Rotary)",
+    "AS65 (Rotary)",
+    "A109 (Rotary)",
+    "CL60 (Fixed Wing)",
+    "C25C (Fixed Wing)",
+    "C750 (Fixed Wing)",
+    "DA42 (Fixed Wing)",
+    "DA62 (Fixed Wing)",
+    "Ground / Briefing (No Aircraft)"
+  ]
+}

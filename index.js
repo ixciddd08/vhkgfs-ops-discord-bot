@@ -1,0 +1,205 @@
+const http = require('http');
+const { Client, GatewayIntentBits, REST, Routes } = require('discord.js');
+const {
+  config,
+  isMysqlConfigured,
+  validateRequiredConfig,
+} = require('./src/config');
+const db = require('./src/db/mysql');
+const { initSheets, isSheetsEnabled } = require('./src/services/sheets');
+const { startScheduler, stopScheduler } = require('./src/services/scheduler');
+const {
+  buildAtisCommand,
+  startAtisAutoUpdater,
+  stopAtisAutoUpdater,
+  handleAtisCommand,
+  handleAtisRefreshButton,
+} = require('./src/commands/atis');
+const {
+  buildSessionCommand,
+  handleAutocomplete,
+  handlePaginationButton,
+  handleSessionCommand,
+} = require('./src/commands/session');
+
+let botReady = false;
+let dbReady = false;
+
+// Lightweight HTTP server so cPanel / VMShost Node.js app runner stays healthy
+const healthServer = http.createServer((req, res) => {
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  res.end(
+    JSON.stringify({
+      service: 'vHKGFS Operations Discord Bot (ATIS + Training Tracker)',
+      status: botReady ? 'ok' : 'starting',
+      discordReady: botReady,
+      atisEnabled: true,
+      trainingMySqlReady: dbReady,
+      googleSheetsEnabled: isSheetsEnabled(),
+      utcNow: new Date().toISOString(),
+    })
+  );
+});
+
+healthServer.listen(config.port, () => {
+  console.log(`Health-check server listening on port ${config.port}`);
+});
+
+const client = new Client({
+  intents: [GatewayIntentBits.Guilds],
+});
+
+async function registerSlashCommands() {
+  const rest = new REST({ version: '10' }).setToken(config.discord.token);
+  const body = [
+    buildAtisCommand().toJSON(),
+    buildSessionCommand().toJSON(),
+  ];
+
+  if (config.discord.guildId) {
+    await rest.put(
+      Routes.applicationGuildCommands(
+        config.discord.clientId,
+        config.discord.guildId
+      ),
+      { body }
+    );
+    console.log(
+      `Registered /atis and /session slash commands for guild ${config.discord.guildId}.`
+    );
+  } else {
+    await rest.put(Routes.applicationCommands(config.discord.clientId), {
+      body,
+    });
+    console.log('Registered /atis and /session slash commands globally.');
+  }
+}
+
+client.once('ready', async () => {
+  botReady = true;
+  console.log(`Logged in as ${client.user.tag}`);
+
+  try {
+    await registerSlashCommands();
+  } catch (err) {
+    console.error('Failed to register slash commands:', err);
+  }
+
+  startAtisAutoUpdater();
+  if (dbReady) {
+    startScheduler(client, db);
+  }
+});
+
+client.on('interactionCreate', async (interaction) => {
+  try {
+    if (interaction.isAutocomplete()) {
+      if (interaction.commandName === 'session') {
+        const focused = interaction.options.getFocused(true);
+        if (focused.name === 'id' && !dbReady) {
+          return interaction.respond([]);
+        }
+        await handleAutocomplete(interaction, db);
+      }
+      return;
+    }
+
+    if (interaction.isButton()) {
+      if (interaction.customId === 'refresh_atis') {
+        await handleAtisRefreshButton(interaction);
+        return;
+      }
+      if (interaction.customId.startsWith('session_page:')) {
+        if (!dbReady) {
+          await interaction.reply({
+            content:
+              'Training database (MySQL) is not connected yet. Check MYSQL_* settings in `.env`.',
+            ephemeral: true,
+          });
+          return;
+        }
+        await handlePaginationButton(interaction, db);
+      }
+      return;
+    }
+
+    if (interaction.isChatInputCommand()) {
+      if (interaction.commandName === 'atis') {
+        await handleAtisCommand(interaction);
+        return;
+      }
+
+      if (interaction.commandName === 'session') {
+        if (!dbReady) {
+          await interaction.reply({
+            content:
+              'Training commands are currently inactive because MySQL is not configured/connected. Add `MYSQL_*` settings in `.env` and restart the bot.',
+            ephemeral: true,
+          });
+          return;
+        }
+        await handleSessionCommand(interaction, db);
+      }
+    }
+  } catch (err) {
+    console.error('Interaction handler error:', err);
+    const errorMsg = `Something went wrong: \`${err.message || 'Unknown error'}\``;
+    try {
+      if (interaction.deferred || interaction.replied) {
+        await interaction.editReply({
+          content: errorMsg,
+          embeds: [],
+          components: [],
+        });
+      } else if (interaction.isRepliable()) {
+        await interaction.reply({ content: errorMsg, ephemeral: true });
+      }
+    } catch {
+      // Ignore secondary reply errors
+    }
+  }
+});
+
+async function start() {
+  try {
+    validateRequiredConfig();
+
+    if (isMysqlConfigured()) {
+      await db.initDatabase();
+      dbReady = true;
+      await initSheets();
+    } else {
+      console.warn(
+        'MYSQL_USER / MYSQL_DATABASE not set — /atis will run normally, and /session will activate once MySQL is configured.'
+      );
+    }
+
+    await client.login(config.discord.token);
+  } catch (err) {
+    console.error('Fatal startup error:', err.message);
+    process.exit(1);
+  }
+}
+
+async function shutdown(signal) {
+  console.log(`Received ${signal}, shutting down gracefully...`);
+  stopAtisAutoUpdater();
+  stopScheduler();
+  try {
+    client.destroy();
+  } catch {
+    // ignore
+  }
+  try {
+    await db.closeDatabase();
+  } catch {
+    // ignore
+  }
+  healthServer.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 3000).unref();
+}
+
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+
+start();
