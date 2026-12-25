@@ -1,19 +1,16 @@
 {
   "topics": [
-    "Indoctrination & SOP Briefing",
-    "Hong Kong VFR Airspace & Passes (TCP / ESP / PSH)",
-    "VHHH / VHSK Circuits & VATSIM ATC Procedures",
-    "Rotary Type Conversion",
-    "Hover, Confined Area & Helipad Ops",
-    "SAR / Mountain Winch & Hoist Ops",
-    "Offshore / Ship Deck Landing",
-    "Night / NVG Operations",
-    "Fixed Wing Type Conversion",
-    "IFR / Instrument Approaches",
-    "Maritime Patrol & Recon Ops",
-    "Stage Check",
-    "Final Checkride",
-    "Recurrent / Proficiency Check"
+    "Fixed Wing Module 1A (VFR)",
+    "Fixed Wing Module 1B (VFR)",
+    "Rotary Module 1A (VFR)",
+    "Rotary Module 1B (VFR)",
+    "Fixed Wing Module 2A (IFR)",
+    "Fixed Wing Module 2B (IFR)",
+    "Rotary Module 2A (IFR)",
+    "Rotary Module 2B (IFR)",
+    "Fixed Wing Module 3 (Mission Training)",
+    "Rotary Module 3A — SAR",
+    "Rotary Module 3B — Firefighting"
   ],
   "aircraft": [
     "H160 (Rotary)",

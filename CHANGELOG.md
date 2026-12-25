@@ -6,6 +6,12 @@ This project follows [Semantic Versioning](https://semver.org/): `vMAJOR.MINOR.P
 
 ---
 
+## [1.4.1] — 2026-12-25
+### Changed
+- Replaced placeholder `/session` topic presets in `config/presets.json` with the 11 official vHKGFS syllabus modules (Module 1 VFR, Module 2 IFR, and Module 3 Mission Training — excluding `Module 1 Quiz`; custom text remains enabled).
+
+---
+
 ## [1.4.0] — 2026-12-24
 ### Added
 - **Training Forum Auto-Template (`TRAINING_FORUM_CHANNEL_ID`)**: Automatically replies inside new `#training-requests` forum posts with a welcome checklist (`Fleet: Rotary / Fixed Wing`, `Availability (UTC)`, and `Notes` — mentor ping disabled by default via `TRAINING_FORUM_PING_MENTORS=false`).
