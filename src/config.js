@@ -73,6 +73,7 @@ const config = {
       false
     ),
     reminderChannelId: process.env.REMINDER_CHANNEL_ID?.trim() || '',
+    auditLogChannelId: process.env.AUDIT_LOG_CHANNEL_ID?.trim() || '',
     reminderFallbackChannelId:
       process.env.REMINDER_FALLBACK_CHANNEL_ID?.trim() || '',
   },

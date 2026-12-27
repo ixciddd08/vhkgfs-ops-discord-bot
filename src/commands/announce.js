@@ -13,6 +13,7 @@ const {
 } = require('discord.js');
 const { config } = require('../config');
 const { isAdmin, formatUserLabel } = require('../utils/permissions');
+const { logAudit } = require('../services/audit');
 
 const DRAFT_TTL_MS = 30 * 60 * 1000;
 const drafts = new Map();
@@ -668,6 +669,16 @@ async function handleAnnounceButton(interaction) {
       await existingMsg.edit(payload);
       drafts.delete(token);
 
+      logAudit(interaction, {
+        action: '/announce edit',
+        category: 'update',
+        fields: [
+          { name: 'Channel', value: `<#${targetChannel.id}>`, inline: true },
+          { name: 'Title', value: draft.title, inline: true },
+          { name: 'Link', value: `[Jump to message](${existingMsg.url})`, inline: false },
+        ],
+      });
+
       await interaction.editReply({
         content: `Announcement updated in <#${targetChannel.id}>! [Jump to message](${existingMsg.url})`,
         embeds: [],
@@ -676,6 +687,16 @@ async function handleAnnounceButton(interaction) {
     } else {
       const sent = await targetChannel.send(payload);
       drafts.delete(token);
+
+      logAudit(interaction, {
+        action: '/announce send',
+        category: 'create',
+        fields: [
+          { name: 'Channel', value: `<#${targetChannel.id}>`, inline: true },
+          { name: 'Title', value: draft.title, inline: true },
+          { name: 'Link', value: `[Jump to message](${sent.url})`, inline: false },
+        ],
+      });
 
       await interaction.editReply({
         content: `Announcement posted to <#${targetChannel.id}>! [Jump to message](${sent.url})`,

@@ -36,6 +36,7 @@ const {
   syncSessionRow,
   syncAllSessions,
 } = require('../services/sheets');
+const { logAudit } = require('../services/audit');
 
 const PAGE_SIZE = 6;
 const PAGINATION_TTL_MS = 30 * 60 * 1000;
@@ -578,6 +579,17 @@ async function handleSessionCommand(interaction, db) {
       await postThreadConfirmation(interaction.channel, session);
     }
 
+    logAudit(interaction, {
+      action: `/session add — ${session.session_code}`,
+      category: 'create',
+      fields: [
+        { name: 'Trainee', value: `${session.trainee_tag} (<@${trainee.id}>)`, inline: true },
+        { name: 'Mentor', value: `${session.mentor_tag} (<@${mentor.id}>)`, inline: true },
+        { name: 'Time (UTC)', value: formatUtc(scheduledDate), inline: true },
+        { name: 'Topic', value: topic, inline: false },
+      ],
+    });
+
     const statusLines = [
       `Scheduled **${session.session_code}** for <@${trainee.id}> with <@${mentor.id}> on **${formatUtc(scheduledDate)}**.`,
       `• **DMs:** ${summarizeDelivery(dmRes)}`,
@@ -672,6 +684,12 @@ async function handleSessionCommand(interaction, db) {
       syncSessionRow(updated),
     ]);
 
+    logAudit(interaction, {
+      action: `/session edit — ${updated.session_code}`,
+      category: 'update',
+      summary: changes.join('\n'),
+    });
+
     return interaction.editReply({
       content: [
         `Updated **${updated.session_code}**:`,
@@ -730,6 +748,16 @@ async function handleSessionCommand(interaction, db) {
 
     const [logRes, sheetRes, dmRes] = await Promise.all(tasks);
 
+    logAudit(interaction, {
+      action: `/session complete — ${completed.session_code}`,
+      category: completed.status === 'Passed' ? 'create' : 'warn',
+      fields: [
+        { name: 'Outcome', value: completed.status, inline: true },
+        { name: 'Trainee', value: completed.trainee_tag, inline: true },
+        { name: 'Topic', value: completed.topic, inline: true },
+      ],
+    });
+
     const lines = [
       `Completed **${completed.session_code}** as **${completed.status}**.`,
       `• **#training-log:** ${logRes.posted ? `Updated (${logRes.action})` : `Skipped (${logRes.reason})`}`,
@@ -775,6 +803,16 @@ async function handleSessionCommand(interaction, db) {
       }),
       syncSessionRow(cancelled),
     ]);
+
+    logAudit(interaction, {
+      action: `/session cancel — ${cancelled.session_code}`,
+      category: 'danger',
+      fields: [
+        { name: 'Trainee', value: cancelled.trainee_tag, inline: true },
+        { name: 'Mentor', value: cancelled.mentor_tag, inline: true },
+        { name: 'Reason', value: reason || 'Not provided', inline: false },
+      ],
+    });
 
     return interaction.editReply({
       content: [
@@ -931,6 +969,11 @@ async function handleSessionCommand(interaction, db) {
     const filename = `vhkgfs-training-records-${dateStamp}.csv`;
 
     const attachment = new AttachmentBuilder(buffer, { name: filename });
+    logAudit(interaction, {
+      action: '/session export',
+      category: 'neutral',
+      summary: `Exported **${filtered.length}** training record(s) (filter: **${statusFilter}**).`,
+    });
     return interaction.editReply({
       content: `Exported **${filtered.length}** training record(s) (Filter: **${statusFilter}**).`,
       files: [attachment],
@@ -943,6 +986,11 @@ async function handleSessionCommand(interaction, db) {
     try {
       const allSessions = await db.getAllSessions(interaction.guildId);
       const { count } = await syncAllSessions(allSessions);
+      logAudit(interaction, {
+        action: '/session sync-sheets',
+        category: 'update',
+        summary: `Re-synced **${count}** training record(s) to Google Sheets.`,
+      });
       return interaction.editReply(
         `Google Sheets full sync complete — wrote **${count}** training session row(s) to tab \`${config.sheets.tabName}\`.`
       );
@@ -1179,6 +1227,15 @@ async function handleSessionQuickCompleteModal(interaction, db) {
   if (interaction.message?.edit) {
     await interaction.message.edit({ components: [] }).catch(() => {});
   }
+
+  logAudit(interaction, {
+    action: `Quick Complete (Nudge) — ${completed.session_code}`,
+    category: completed.status === 'Passed' ? 'create' : 'warn',
+    fields: [
+      { name: 'Outcome', value: completed.status, inline: true },
+      { name: 'Trainee', value: completed.trainee_tag, inline: true },
+    ],
+  });
 
   const lines = [
     `Closed **${completed.session_code}** as **${completed.status}**.`,

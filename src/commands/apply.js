@@ -26,6 +26,7 @@ const {
   syncApplicationRow,
   syncAllApplications,
 } = require('../services/applySheets');
+const { logAudit } = require('../services/audit');
 
 const STATUS_COLORS = {
   Pending: 0xf59e0b,
@@ -497,6 +498,16 @@ async function handleApplyCommand(interaction) {
 
     const sheetRes = await syncApplicationRow(updated);
 
+    logAudit(interaction, {
+      action: `/apply decide — ${updated.id}`,
+      category: updated.status === 'Approved' ? 'create' : updated.status === 'Rejected' ? 'danger' : 'warn',
+      fields: [
+        { name: 'Applicant', value: updated.answers.full_name || '—', inline: true },
+        { name: 'Status', value: updated.status, inline: true },
+        { name: 'Staff Note', value: staffNote || 'None', inline: false },
+      ],
+    });
+
     let dmNote = '';
     if (targetUser) {
       const sent = await sendDecisionDm(interaction.client, targetUser, updated);
@@ -523,6 +534,12 @@ async function handleApplyCommand(interaction) {
       closedMessage: closedMsg !== null ? closedMsg.trim() : null,
     });
 
+    logAudit(interaction, {
+      action: '/apply recruitment',
+      category: state.isOpen ? 'create' : 'warn',
+      summary: `Recruitment set to **${state.isOpen ? 'OPEN' : 'CLOSED'}** on \`apply.vhkgfs.org\`.`,
+    });
+
     return interaction.editReply(
       `Recruitment on \`apply.vhkgfs.org\` is now **${state.isOpen ? 'OPEN' : 'CLOSED'}**.${!state.isOpen ? `\nClosed message: *${state.closedMessage}*` : ''}`
     );
@@ -534,6 +551,11 @@ async function handleApplyCommand(interaction) {
     try {
       const allApps = await listApplications({ status: 'All', limit: 500 });
       const { count } = await syncAllApplications(allApps);
+      logAudit(interaction, {
+        action: '/apply sync-sheets',
+        category: 'update',
+        summary: `Synced **${count}** application row(s) to \`${config.apply.sheetsTabName}\`.`,
+      });
       return interaction.editReply(
         `Applications Google Sheets sync complete — wrote **${count}** row(s) to tab \`${config.apply.sheetsTabName}\`.`
       );
@@ -639,6 +661,16 @@ async function handleApplyModal(interaction) {
       })
       .catch(() => {});
   }
+
+  logAudit(interaction, {
+    action: `Application Decision (Button) — ${updated.id}`,
+    category: updated.status === 'Approved' ? 'create' : 'danger',
+    fields: [
+      { name: 'Applicant', value: updated.answers.full_name || '—', inline: true },
+      { name: 'Status', value: updated.status, inline: true },
+      { name: 'Staff Note', value: staffNote || 'None', inline: false },
+    ],
+  });
 
   await interaction.editReply(
     `Updated **${updated.id}** to **${updated.status}** (by ${reviewer}).\n• **Google Sheet:** ${sheetRes.synced ? 'Synced' : `Skipped (${sheetRes.reason})`}`

@@ -12,6 +12,7 @@ const {
   removeRosterMember,
   listRosterMembers,
 } = require('../services/roster');
+const { logAudit } = require('../services/audit');
 
 // Short in-memory cache so Discord autocomplete feels instant
 let cachedMembers = [];
@@ -246,6 +247,16 @@ async function handleRosterCommand(interaction) {
     const added = await addRosterMember({ name, vatsimCid, callsign, active });
     invalidateCache();
 
+    logAudit(interaction, {
+      action: `/roster add — ${added.callsign}`,
+      category: 'create',
+      fields: [
+        { name: 'Name', value: added.name, inline: true },
+        { name: 'VATSIM CID', value: `\`${added.vatsimCid}\``, inline: true },
+        { name: 'Active', value: added.active ? 'TRUE' : 'FALSE', inline: true },
+      ],
+    });
+
     const embed = new EmbedBuilder()
       .setColor(0x16a34a)
       .setTitle(`Added to vHKGFS Roster — ${added.callsign}`)
@@ -278,6 +289,19 @@ async function handleRosterCommand(interaction) {
     const updated = await updateRosterStatus(identifier, active);
     invalidateCache();
 
+    logAudit(interaction, {
+      action: `/roster status — ${updated.callsign}`,
+      category: 'warn',
+      fields: [
+        { name: 'Name', value: updated.name, inline: true },
+        {
+          name: 'Change',
+          value: `${updated.previousActive ? 'Active' : 'Inactive'} → **${updated.active ? 'Active' : 'Inactive'}**`,
+          inline: true,
+        },
+      ],
+    });
+
     const embed = new EmbedBuilder()
       .setColor(updated.active ? 0x16a34a : 0xd97706)
       .setTitle(`Roster Status Updated — ${updated.callsign}`)
@@ -304,6 +328,15 @@ async function handleRosterCommand(interaction) {
     const identifier = interaction.options.getString('member', true);
     const result = await removeRosterMember(identifier);
     invalidateCache();
+
+    logAudit(interaction, {
+      action: `/roster remove — ${result.removed.callsign}`,
+      category: 'danger',
+      fields: [
+        { name: 'Name', value: result.removed.name, inline: true },
+        { name: 'VATSIM CID', value: `\`${result.removed.vatsimCid}\``, inline: true },
+      ],
+    });
 
     const embed = new EmbedBuilder()
       .setColor(0x991b1b)

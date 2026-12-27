@@ -23,6 +23,7 @@ const {
   APPLY_SHEET_HEADERS,
   applicationToRow,
 } = require('../src/services/applySheets');
+const { buildAuditEmbed } = require('../src/services/audit');
 const { buildBotCommand } = require('../src/commands/bot');
 const { buildHelpCommand } = require('../src/commands/help');
 const {
@@ -119,6 +120,15 @@ console.log('Running vHKGFS Operations Bot (ATIS + Training) offline verificatio
   const sampleApplyEmbed = buildApplyAlertEmbed(sampleApp).toJSON();
   assert.ok(sampleApplyEmbed.title.includes('APP-123456'));
   assert.strictEqual(applicationToRow(sampleApp).length, APPLY_SHEET_HEADERS.length);
+
+  const auditEmbed = buildAuditEmbed({
+    action: '/roster add — GFS99',
+    actor: 'GFS00 | Sample',
+    actorId: '12345',
+    category: 'create',
+    summary: 'Added a crew member.',
+  }).toJSON();
+  assert.ok(auditEmbed.title.includes('/roster add'));
 
   const parsedRoster = parseRosterValues([
     ['Name', 'VATSIM CID', 'ID', 'Active'],

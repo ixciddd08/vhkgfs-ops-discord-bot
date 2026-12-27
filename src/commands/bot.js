@@ -7,6 +7,7 @@ const { config } = require('../config');
 const { isAdmin, isMentor, formatUserLabel } = require('../utils/permissions');
 const { formatUtc } = require('../utils/time');
 const { version } = require('../../package.json');
+const { logAudit } = require('../services/audit');
 
 function buildBotCommand() {
   return new SlashCommandBuilder()
@@ -122,6 +123,13 @@ async function handleBotCommand(interaction, runtime) {
           inline: true,
         },
         {
+          name: 'Audit Log Channel',
+          value: config.discord.auditLogChannelId
+            ? `<#${config.discord.auditLogChannelId}>`
+            : 'Disabled (set `AUDIT_LOG_CHANNEL_ID`)',
+          inline: true,
+        },
+        {
           name: 'Reminders & Nudge',
           value: `**${config.reminders.firstMinutes}m** & **${config.reminders.secondMinutes}m** before | Mentor nudge: **${config.reminders.nudgeAfterMinutes}m** after`,
           inline: false,
@@ -147,6 +155,12 @@ async function handleBotCommand(interaction, runtime) {
 
     const actor = formatUserLabel(interaction.user, interaction.member);
     console.log(`Restart requested via /bot restart by ${actor} (${interaction.user.id})`);
+
+    await logAudit(interaction, {
+      action: '/bot restart',
+      category: 'warn',
+      summary: 'Graceful bot restart triggered from Discord.',
+    });
 
     await interaction.reply({
       content:

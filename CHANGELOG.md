@@ -6,6 +6,18 @@ This project follows [Semantic Versioning](https://semver.org/): `vMAJOR.MINOR.P
 
 ---
 
+## [1.7.0] — 2026-12-27
+### Added
+- **Staff Action Audit Log (`AUDIT_LOG_CHANNEL_ID`):** Silently logs every Admin/Mentor change into a private `#bot-audit-log` channel with server nicknames and color-coded action embeds:
+  - `/session add`, `edit`, `complete`, `cancel`, `export`, `sync-sheets`, and quick-complete nudge buttons
+  - `/roster add`, `status`, `remove`
+  - `/apply decide`, `recruitment`, `sync-sheets`, and quick Approve/Reject buttons
+  - `/announce send`, `edit`
+  - `/bot restart`
+- Audit Log Channel status line inside **`/bot status`**.
+
+---
+
 ## [1.6.1] — 2026-12-27
 ### Added
 - **Applications Google Sheets Sync (`APPLY_SHEETS_SPREADSHEET_ID`):** Automatically mirrors new applications and every Approve / Reject / Pending decision into a clean **`Application Log`** tab (leaving legacy tabs untouched), reusing your existing Google Service Account credentials.
