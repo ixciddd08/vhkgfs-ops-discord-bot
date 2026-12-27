@@ -21,9 +21,14 @@ const { buildRosterCommand } = require('../src/commands/roster');
 const { buildBotCommand } = require('../src/commands/bot');
 const { buildHelpCommand } = require('../src/commands/help');
 const {
+  parseMessageReference,
   buildAnnounceCommand,
   buildAnnouncementPayload,
 } = require('../src/commands/announce');
+const {
+  buildReminderButtons,
+  buildNudgeButtons,
+} = require('../src/services/scheduler');
 const { buildForumWelcomeMessage } = require('../src/services/forumTemplate');
 const { parseRosterValues } = require('../src/services/roster');
 const { config } = require('../src/config');
@@ -41,8 +46,17 @@ console.log('Running vHKGFS Operations Bot (ATIS + Training) offline verificatio
 
   const announceJson = buildAnnounceCommand().toJSON();
   assert.strictEqual(announceJson.name, 'announce');
-  assert.strictEqual(announceJson.options.length, 5);
+  assert.strictEqual(announceJson.options.length, 2); // send + edit
+  assert.deepStrictEqual(
+    parseMessageReference('https://discord.com/channels/123/456/789'),
+    { guildId: '123', channelId: '456', messageId: '789' }
+  );
+  assert.deepStrictEqual(
+    parseMessageReference('123456789012345678'),
+    { guildId: null, channelId: null, messageId: '123456789012345678' }
+  );
   const announcePayload = buildAnnouncementPayload({
+    mode: 'send',
     type: 'event',
     title: 'Test Exercise',
     body: 'Test announcement body',
@@ -56,6 +70,9 @@ console.log('Running vHKGFS Operations Bot (ATIS + Training) offline verificatio
   });
   assert.strictEqual(announcePayload.embeds.length, 1);
   assert.strictEqual(announcePayload.components.length, 1);
+
+  assert.strictEqual(buildReminderButtons(42)[0].toJSON().components.length, 2);
+  assert.strictEqual(buildNudgeButtons(42)[0].toJSON().components.length, 3);
 
   const forumMsg = buildForumWelcomeMessage({
     ownerId: '2000',

@@ -22,6 +22,9 @@ const {
   buildSessionCommand,
   handleAutocomplete,
   handlePaginationButton,
+  handleSessionRsvpButton,
+  handleSessionQuickCompleteButton,
+  handleSessionQuickCompleteModal,
   handleSessionCommand,
 } = require('./src/commands/session');
 const { buildBotCommand, handleBotCommand } = require('./src/commands/bot');
@@ -141,6 +144,15 @@ client.on('interactionCreate', async (interaction) => {
     if (interaction.isModalSubmit()) {
       if (interaction.customId.startsWith('announce_modal:')) {
         await handleAnnounceModal(interaction);
+      } else if (interaction.customId.startsWith('session_quick_modal:')) {
+        if (!dbReady) {
+          await interaction.reply({
+            content: 'Training database (MySQL) is not connected yet.',
+            flags: MessageFlags.Ephemeral,
+          });
+          return;
+        }
+        await handleSessionQuickCompleteModal(interaction, db);
       }
       return;
     }
@@ -155,6 +167,28 @@ client.on('interactionCreate', async (interaction) => {
         interaction.customId.startsWith('announce_cancel:')
       ) {
         await handleAnnounceButton(interaction);
+        return;
+      }
+      if (interaction.customId.startsWith('session_rsvp:')) {
+        if (!dbReady) {
+          await interaction.reply({
+            content: 'Training database (MySQL) is not connected yet.',
+            flags: MessageFlags.Ephemeral,
+          });
+          return;
+        }
+        await handleSessionRsvpButton(interaction, db);
+        return;
+      }
+      if (interaction.customId.startsWith('session_quick:')) {
+        if (!dbReady) {
+          await interaction.reply({
+            content: 'Training database (MySQL) is not connected yet.',
+            flags: MessageFlags.Ephemeral,
+          });
+          return;
+        }
+        await handleSessionQuickCompleteButton(interaction, db);
         return;
       }
       if (interaction.customId.startsWith('session_page:')) {

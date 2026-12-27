@@ -1,3 +1,4 @@
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const { config } = require('../config');
 const { buildDmEmbed } = require('./embeds');
 const {
@@ -10,16 +11,52 @@ let intervalHandle = null;
 let initialTimeoutHandle = null;
 let isTicking = false;
 
+function buildReminderButtons(sessionId) {
+  return [
+    new ActionRowBuilder().addComponents(
+      new ButtonBuilder()
+        .setCustomId(`session_rsvp:ready:${sessionId}`)
+        .setLabel('Confirm Ready')
+        .setStyle(ButtonStyle.Success),
+      new ButtonBuilder()
+        .setCustomId(`session_rsvp:late:${sessionId}`)
+        .setLabel('Running Late (+10m)')
+        .setStyle(ButtonStyle.Secondary)
+    ),
+  ];
+}
+
+function buildNudgeButtons(sessionId) {
+  return [
+    new ActionRowBuilder().addComponents(
+      new ButtonBuilder()
+        .setCustomId(`session_quick:passed:${sessionId}`)
+        .setLabel('Passed')
+        .setStyle(ButtonStyle.Success),
+      new ButtonBuilder()
+        .setCustomId(`session_quick:practice:${sessionId}`)
+        .setLabel('Needs Practice')
+        .setStyle(ButtonStyle.Primary),
+      new ButtonBuilder()
+        .setCustomId(`session_quick:noshow:${sessionId}`)
+        .setLabel('No-Show')
+        .setStyle(ButtonStyle.Danger)
+    ),
+  ];
+}
+
 async function dispatchReminder(client, session, minutesBefore) {
   const reminderEmbed = buildDmEmbed({
     type: 'reminder',
     session,
     extra: { minutesBefore },
   });
+  const components = buildReminderButtons(session.id);
 
   const channelRes = await postReminderChannelMessage(client, {
     session,
     embed: reminderEmbed,
+    components,
   });
 
   await notifyParticipants(client, {
@@ -27,6 +64,7 @@ async function dispatchReminder(client, session, minutesBefore) {
     type: 'reminder',
     extra: { minutesBefore },
     skipFallbackChannel: channelRes.posted,
+    components,
   });
 }
 
@@ -73,6 +111,7 @@ async function runSchedulerTick(client, db) {
           userId: session.mentor_id,
           embed: nudgeEmbed,
           session,
+          components: buildNudgeButtons(session.id),
         });
       }
     }
@@ -112,6 +151,8 @@ function stopScheduler() {
 }
 
 module.exports = {
+  buildReminderButtons,
+  buildNudgeButtons,
   startScheduler,
   stopScheduler,
   runSchedulerTick,

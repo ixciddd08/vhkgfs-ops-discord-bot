@@ -62,7 +62,8 @@ async function handleHelpCommand(interaction) {
     if (showAdmin) {
       opsLines.push(
         '`/atis` *(Admin)* — Post live Hong Kong (VHHH) Departure & Arrival ATIS with auto-refresh',
-        '`/announce` *(Admin)* — Compose & preview a branded vHKGFS announcement via modal'
+        '`/announce send` *(Admin)* — Compose & preview a branded vHKGFS announcement via modal',
+        '`/announce edit` *(Admin)* — Edit an existing announcement posted by this bot'
       );
     }
     embed.addFields({

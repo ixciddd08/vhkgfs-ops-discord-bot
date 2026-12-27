@@ -1,6 +1,9 @@
 const crypto = require('crypto');
 const {
   SlashCommandBuilder,
+  ModalBuilder,
+  TextInputBuilder,
+  TextInputStyle,
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
@@ -951,9 +954,251 @@ async function handleSessionCommand(interaction, db) {
   }
 }
 
+const QUICK_OUTCOME_MAP = {
+  passed: 'Passed',
+  practice: 'Needs Practice',
+  noshow: 'No-Show',
+};
+
+async function handleSessionRsvpButton(interaction, db) {
+  const parts = interaction.customId.split(':');
+  if (parts.length !== 3 || parts[0] !== 'session_rsvp') return false;
+
+  const [, action, rawId] = parts;
+  const sessionId = Number.parseInt(rawId, 10);
+  if (!Number.isFinite(sessionId)) return true;
+
+  const session = await db.getSessionById(sessionId);
+  if (!session) {
+    await interaction.reply({
+      content: 'This training session could not be found.',
+      flags: MessageFlags.Ephemeral,
+    });
+    return true;
+  }
+
+  if (session.status !== 'Scheduled') {
+    await interaction.reply({
+      content: `Session **${session.session_code}** is already **${session.status}**.`,
+      flags: MessageFlags.Ephemeral,
+    });
+    return true;
+  }
+
+  const userId = interaction.user.id;
+  const isTrainee = userId === session.trainee_id;
+  const isAssignedMentor = userId === session.mentor_id;
+
+  if (!isTrainee && !isAssignedMentor) {
+    await interaction.reply({
+      content: 'Only the assigned Trainee or Mentor for this session can use these buttons.',
+      flags: MessageFlags.Ephemeral,
+    });
+    return true;
+  }
+
+  const actorLabel = isTrainee ? session.trainee_tag : session.mentor_tag;
+  const statusText =
+    action === 'ready'
+      ? '**confirmed Ready**'
+      : 'reported **Running Late (+10 minutes)**';
+  const otherUserId = isTrainee ? session.mentor_id : session.trainee_id;
+  const roleLabel = isTrainee ? 'Trainee' : 'Mentor';
+
+  const noticeEmbed = {
+    color: action === 'ready' ? 0x16a34a : 0xd97706,
+    title:
+      action === 'ready'
+        ? `Attendance Confirmed — ${session.session_code}`
+        : `Running Late Notice — ${session.session_code}`,
+    description: `${roleLabel} **${actorLabel}** (<@${userId}>) ${statusText} for session **${session.session_code}** (*${session.topic}*).`,
+    timestamp: new Date().toISOString(),
+  };
+
+  const notifyTasks = [];
+  if (otherUserId && otherUserId !== userId) {
+    notifyTasks.push(
+      sendUserDmOrFallback(interaction.client, {
+        userId: otherUserId,
+        embed: noticeEmbed,
+        session,
+        skipFallbackChannel: true,
+      })
+    );
+  }
+  if (config.discord.reminderChannelId || config.discord.reminderFallbackChannelId) {
+    const chId =
+      config.discord.reminderChannelId || config.discord.reminderFallbackChannelId;
+    notifyTasks.push(
+      interaction.client.channels
+        .fetch(chId)
+        .then((ch) =>
+          ch && ch.isTextBased()
+            ? ch.send({
+                content: otherUserId ? `<@${otherUserId}>` : undefined,
+                embeds: [noticeEmbed],
+              })
+            : null
+        )
+        .catch(() => null)
+    );
+  }
+
+  await interaction.reply({
+    content:
+      action === 'ready'
+        ? `Got it! We've let the other party know you are **Ready** for **${session.session_code}**.`
+        : `Noted! We've let the other party know you are **Running Late (+10m)** for **${session.session_code}**.`,
+    flags: MessageFlags.Ephemeral,
+  });
+
+  await Promise.all(notifyTasks);
+  return true;
+}
+
+async function handleSessionQuickCompleteButton(interaction, db) {
+  const parts = interaction.customId.split(':');
+  if (parts.length !== 3 || parts[0] !== 'session_quick') return false;
+
+  const [, outcomeKey, rawId] = parts;
+  const outcome = QUICK_OUTCOME_MAP[outcomeKey];
+  const sessionId = Number.parseInt(rawId, 10);
+  if (!outcome || !Number.isFinite(sessionId)) return true;
+
+  const session = await db.getSessionById(sessionId);
+  if (!session) {
+    await interaction.reply({
+      content: 'This training session could not be found.',
+      flags: MessageFlags.Ephemeral,
+    });
+    return true;
+  }
+
+  const isAssignedMentor = interaction.user.id === session.mentor_id;
+  if (!isAssignedMentor && !isMentor(interaction.member, config)) {
+    await interaction.reply({
+      content: 'Only the assigned Mentor (or Training Staff) can close out this session.',
+      flags: MessageFlags.Ephemeral,
+    });
+    return true;
+  }
+
+  if (session.status !== 'Scheduled') {
+    await interaction.reply({
+      content: `Session **${session.session_code}** is already closed as **${session.status}**.`,
+      flags: MessageFlags.Ephemeral,
+    });
+    return true;
+  }
+
+  const modal = new ModalBuilder()
+    .setCustomId(`session_quick_modal:${outcomeKey}:${sessionId}`)
+    .setTitle(`Close ${session.session_code} — ${outcome}`.slice(0, 45));
+
+  const remarksInput = new TextInputBuilder()
+    .setCustomId('remarks')
+    .setLabel('Debrief Remarks (optional, sent to trainee)')
+    .setStyle(TextInputStyle.Paragraph)
+    .setMaxLength(1000)
+    .setPlaceholder('Leave blank if no remarks needed...')
+    .setRequired(false);
+
+  const staffNotesInput = new TextInputBuilder()
+    .setCustomId('staff_notes')
+    .setLabel('Internal Staff Notes (optional, private)')
+    .setStyle(TextInputStyle.Paragraph)
+    .setMaxLength(1000)
+    .setPlaceholder('Mentor/Admin-only notes...')
+    .setRequired(false);
+
+  modal.addComponents(
+    new ActionRowBuilder().addComponents(remarksInput),
+    new ActionRowBuilder().addComponents(staffNotesInput)
+  );
+
+  await interaction.showModal(modal);
+  return true;
+}
+
+async function handleSessionQuickCompleteModal(interaction, db) {
+  const parts = interaction.customId.split(':');
+  if (parts.length !== 3 || parts[0] !== 'session_quick_modal') return false;
+
+  const [, outcomeKey, rawId] = parts;
+  const outcome = QUICK_OUTCOME_MAP[outcomeKey];
+  const sessionId = Number.parseInt(rawId, 10);
+  if (!outcome || !Number.isFinite(sessionId)) return true;
+
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+
+  const existing = await db.getSessionById(sessionId);
+  if (!existing) {
+    await interaction.editReply('This training session could not be found.');
+    return true;
+  }
+
+  if (existing.status !== 'Scheduled') {
+    await interaction.editReply(
+      `Session **${existing.session_code}** is already **${existing.status}**.`
+    );
+    return true;
+  }
+
+  const remarks = interaction.fields.getTextInputValue('remarks').trim() || null;
+  const staffNotes =
+    interaction.fields.getTextInputValue('staff_notes').trim() || null;
+  const callerLabel = await resolveMemberLabel(interaction, interaction.user);
+
+  const completed = await db.completeSession(existing.id, {
+    status: outcome,
+    remarks,
+    staffNotes,
+    updatedById: interaction.user.id,
+    updatedByTag: callerLabel,
+  });
+
+  const tasks = [
+    upsertTrainingLogMessage(interaction.client, completed, db),
+    syncSessionRow(completed),
+  ];
+
+  if (config.reminders.dmTraineeOnComplete) {
+    const debriefEmbed = buildDmEmbed({ type: 'debrief', session: completed });
+    tasks.push(
+      sendUserDmOrFallback(interaction.client, {
+        userId: completed.trainee_id,
+        embed: debriefEmbed,
+        session: completed,
+      })
+    );
+  }
+
+  const [logRes, sheetRes, dmRes] = await Promise.all(tasks);
+
+  // Best-effort disable buttons on the original nudge DM
+  if (interaction.message?.edit) {
+    await interaction.message.edit({ components: [] }).catch(() => {});
+  }
+
+  const lines = [
+    `Closed **${completed.session_code}** as **${completed.status}**.`,
+    `• **#training-log:** ${logRes.posted ? `Updated (${logRes.action})` : `Skipped (${logRes.reason})`}`,
+    `• **Google Sheets:** ${sheetRes.synced ? 'Synced' : `Skipped (${sheetRes.reason})`}`,
+  ];
+  if (dmRes) {
+    lines.push(`• **Trainee Debrief DM:** ${summarizeDelivery([dmRes])}`);
+  }
+
+  await interaction.editReply({ content: lines.join('\n') });
+  return true;
+}
+
 module.exports = {
   buildSessionCommand,
   handleAutocomplete,
   handlePaginationButton,
+  handleSessionRsvpButton,
+  handleSessionQuickCompleteButton,
+  handleSessionQuickCompleteModal,
   handleSessionCommand,
 };

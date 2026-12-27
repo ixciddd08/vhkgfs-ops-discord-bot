@@ -3,11 +3,12 @@ const { buildTrainingLogEmbed, buildDmEmbed } = require('./embeds');
 
 async function sendUserDmOrFallback(
   client,
-  { userId, embed, session, skipFallbackChannel = false }
+  { userId, embed, session, skipFallbackChannel = false, components = [] }
 ) {
+  const extraPayload = components.length > 0 ? { components } : {};
   try {
     const user = await client.users.fetch(userId);
-    await user.send({ embeds: [embed] });
+    await user.send({ embeds: [embed], ...extraPayload });
     return { userId, deliveredVia: 'dm' };
   } catch (dmErr) {
     // Fallback 1: linked forum thread
@@ -18,6 +19,7 @@ async function sendUserDmOrFallback(
           await thread.send({
             content: `<@${userId}> *(Your Discord DMs appear closed, posting your training notice here)*`,
             embeds: [embed],
+            ...extraPayload,
           });
           return { userId, deliveredVia: 'thread' };
         }
@@ -38,6 +40,7 @@ async function sendUserDmOrFallback(
           await ch.send({
             content: `<@${userId}> *(Unable to DM — training notice)*`,
             embeds: [embed],
+            ...extraPayload,
           });
           return { userId, deliveredVia: 'fallback_channel' };
         }
@@ -55,7 +58,7 @@ async function sendUserDmOrFallback(
   }
 }
 
-async function postReminderChannelMessage(client, { session, embed }) {
+async function postReminderChannelMessage(client, { session, embed, components = [] }) {
   const channelId =
     config.discord.reminderChannelId ||
     config.discord.reminderFallbackChannelId;
@@ -76,6 +79,7 @@ async function postReminderChannelMessage(client, { session, embed }) {
     await channel.send({
       content: mentions,
       embeds: [embed],
+      ...(components.length > 0 ? { components } : {}),
     });
     return { posted: true, channelId };
   } catch (err) {
@@ -88,7 +92,7 @@ async function postReminderChannelMessage(client, { session, embed }) {
 
 async function notifyParticipants(
   client,
-  { session, type, extra = {}, skipFallbackChannel = false }
+  { session, type, extra = {}, skipFallbackChannel = false, components = [] }
 ) {
   const embed = buildDmEmbed({ type, session, extra });
   const recipientIds = Array.from(
@@ -102,6 +106,7 @@ async function notifyParticipants(
       embed,
       session,
       skipFallbackChannel,
+      components,
     });
     results.push(res);
   }

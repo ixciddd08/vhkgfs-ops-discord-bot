@@ -6,6 +6,17 @@ This project follows [Semantic Versioning](https://semver.org/): `vMAJOR.MINOR.P
 
 ---
 
+## [1.5.0] — 2026-12-27
+### Added
+- **`/announce edit` *(Admin)*** — Edit any announcement posted by this bot (paste its Message Link or ID) with a pre-filled modal, live edit preview, and in-place update preserving existing pings.
+- **1-Click Reminder Buttons:** Added **`Confirm Ready`** and **`Running Late (+10m)`** buttons on 30-min / 5-min training reminders to notify the other participant instantly.
+- **1-Click Mentor Nudge Buttons:** Added **`Passed`**, **`Needs Practice`**, and **`No-Show`** buttons on the 2-hour post-session mentor auto-nudge DM (opens a quick optional debrief remarks modal and closes the session across MySQL, `#training-log`, Google Sheets, and trainee DM).
+
+### Changed
+- Split **`/announce`** into **`/announce send`** and **`/announce edit`** subcommands and updated **`/help`** to match.
+
+---
+
 ## [1.4.2] — 2026-12-27
 ### Changed
 - Training records (`/session`), roster footers (`/roster`), announcements (`/announce`), and `/bot restart` logs now use each member's **Server Nickname** only (e.g. `GFS99 | Pilot Name`), falling back to Discord display name and then username if no nickname is set.
