@@ -10,6 +10,10 @@ const db = require('./src/db/mysql');
 const applyDb = require('./src/db/applyMysql');
 const { initSheets, isSheetsEnabled } = require('./src/services/sheets');
 const { initRoster, isRosterEnabled } = require('./src/services/roster');
+const {
+  initApplySheets,
+  isApplySheetsEnabled,
+} = require('./src/services/applySheets');
 const { startScheduler, stopScheduler } = require('./src/services/scheduler');
 const { handleForumThreadCreate } = require('./src/services/forumTemplate');
 const {
@@ -72,6 +76,7 @@ const healthServer = http.createServer((req, res) => {
       mysqlError,
       applyMySqlReady: applyDb.isApplyReady(),
       applyError: applyDb.getApplyError(),
+      applySheetsEnabled: isApplySheetsEnabled(),
       googleSheetsEnabled: isSheetsEnabled(),
       crewRosterEnabled: isRosterEnabled(),
       utcNow: new Date().toISOString(),
@@ -255,6 +260,7 @@ client.on('interactionCreate', async (interaction) => {
             sheetsEnabled: isSheetsEnabled(),
             rosterEnabled: isRosterEnabled(),
             applyReady: applyDb.isApplyReady(),
+            applySheetsEnabled: isApplySheetsEnabled(),
           }),
           restart: () => shutdown('DISCORD_RESTART_COMMAND', 1),
         });
@@ -326,6 +332,7 @@ async function start() {
     await initSheets();
     await initRoster();
     await applyDb.initApplyDatabase();
+    await initApplySheets();
 
     try {
       await client.login(config.discord.token);

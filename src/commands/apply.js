@@ -22,6 +22,10 @@ const {
   getNotifiedIds,
   saveNotifiedIds,
 } = require('../db/applyMysql');
+const {
+  syncApplicationRow,
+  syncAllApplications,
+} = require('../services/applySheets');
 
 const STATUS_COLORS = {
   Pending: 0xf59e0b,
@@ -294,6 +298,13 @@ function buildApplyCommand() {
             .setDescription('Optional custom message shown when closed')
             .setRequired(false)
         )
+    )
+
+    // /apply sync-sheets (Admin)
+    .addSubcommand((sub) =>
+      sub
+        .setName('sync-sheets')
+        .setDescription('[Admin] Sync all applications from MySQL to the Application Log sheet')
     );
 }
 
@@ -484,6 +495,8 @@ async function handleApplyCommand(interaction) {
       return interaction.editReply(`Application \`${refId}\` was not found.`);
     }
 
+    const sheetRes = await syncApplicationRow(updated);
+
     let dmNote = '';
     if (targetUser) {
       const sent = await sendDecisionDm(interaction.client, targetUser, updated);
@@ -493,7 +506,7 @@ async function handleApplyCommand(interaction) {
     }
 
     return interaction.editReply({
-      content: `Updated **${updated.id}** (${updated.answers.full_name || 'Applicant'}) to **${updated.status}** (by ${reviewer}).${dmNote}`,
+      content: `Updated **${updated.id}** (${updated.answers.full_name || 'Applicant'}) to **${updated.status}** (by ${reviewer}).\n• **Google Sheet:** ${sheetRes.synced ? 'Synced' : `Skipped (${sheetRes.reason})`}${dmNote}`,
       embeds: [buildApplyAlertEmbed(updated)],
     });
   }
@@ -513,6 +526,22 @@ async function handleApplyCommand(interaction) {
     return interaction.editReply(
       `Recruitment on \`apply.vhkgfs.org\` is now **${state.isOpen ? 'OPEN' : 'CLOSED'}**.${!state.isOpen ? `\nClosed message: *${state.closedMessage}*` : ''}`
     );
+  }
+
+  // -------------------- /apply sync-sheets --------------------
+  if (sub === 'sync-sheets') {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    try {
+      const allApps = await listApplications({ status: 'All', limit: 500 });
+      const { count } = await syncAllApplications(allApps);
+      return interaction.editReply(
+        `Applications Google Sheets sync complete — wrote **${count}** row(s) to tab \`${config.apply.sheetsTabName}\`.`
+      );
+    } catch (err) {
+      return interaction.editReply(
+        `Applications Google Sheets sync failed: \`${err.message}\``
+      );
+    }
   }
 }
 
@@ -599,6 +628,8 @@ async function handleApplyModal(interaction) {
     return true;
   }
 
+  const sheetRes = await syncApplicationRow(updated);
+
   // Update original alert card in place if present
   if (interaction.message?.edit) {
     await interaction.message
@@ -610,7 +641,7 @@ async function handleApplyModal(interaction) {
   }
 
   await interaction.editReply(
-    `Updated **${updated.id}** to **${updated.status}** (by ${reviewer}).`
+    `Updated **${updated.id}** to **${updated.status}** (by ${reviewer}).\n• **Google Sheet:** ${sheetRes.synced ? 'Synced' : `Skipped (${sheetRes.reason})`}`
   );
   return true;
 }
@@ -652,6 +683,7 @@ async function pollNewApplications(client) {
         embeds: [buildApplyAlertEmbed(app)],
         components: buildApplyAlertButtons(app.id, app.status),
       });
+      await syncApplicationRow(app);
       notified.add(app.id);
       console.log(`Posted new application alert for ${app.id}.`);
     }

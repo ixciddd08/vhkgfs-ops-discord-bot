@@ -6,6 +6,13 @@ This project follows [Semantic Versioning](https://semver.org/): `vMAJOR.MINOR.P
 
 ---
 
+## [1.6.1] — 2026-12-27
+### Added
+- **Applications Google Sheets Sync (`APPLY_SHEETS_SPREADSHEET_ID`):** Automatically mirrors new applications and every Approve / Reject / Pending decision into a clean **`Application Log`** tab (leaving legacy tabs untouched), reusing your existing Google Service Account credentials.
+- **`/apply sync-sheets` *(Admin)*** — One-click full sync of all applications from MySQL to Google Sheets.
+
+---
+
 ## [1.6.0] — 2026-12-27
 ### Added
 - **Applications Suite (`/apply`)** connecting to a dedicated `apply.vhkgfs.org` MySQL database (`APPLY_MYSQL_DATABASE`, with optional separate `APPLY_MYSQL_HOST`, `APPLY_MYSQL_PORT`, `APPLY_MYSQL_USER`, `APPLY_MYSQL_PASSWORD`, `APPLY_MYSQL_SSL`):

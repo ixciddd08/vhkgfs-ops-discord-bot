@@ -91,7 +91,7 @@ async function handleBotCommand(interaction, runtime) {
         {
           name: 'Applications (apply.vhkgfs.org)',
           value: status.applyReady
-            ? `Connected (\`${config.apply.database}\`)${config.apply.logChannelId ? `\nAlerts → <#${config.apply.logChannelId}>` : ''}`
+            ? `Connected (\`${config.apply.database}\`)${config.apply.logChannelId ? `\nAlerts → <#${config.apply.logChannelId}>` : ''}${status.applySheetsEnabled ? `\nSheet → \`${config.apply.sheetsTabName}\`` : ''}`
             : 'Disabled (set `APPLY_MYSQL_DATABASE`)',
           inline: true,
         },

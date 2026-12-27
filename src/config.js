@@ -124,6 +124,10 @@ const config = {
       false
     ),
     logChannelId: process.env.APPLY_LOG_CHANNEL_ID?.trim() || '',
+    sheetsSpreadsheetId:
+      process.env.APPLY_SHEETS_SPREADSHEET_ID?.trim() || '',
+    sheetsTabName:
+      process.env.APPLY_SHEETS_TAB_NAME?.trim() || 'Application Log',
     pollIntervalSeconds: Math.max(
       15,
       parsePositiveInt(process.env.APPLY_POLL_INTERVAL_SECONDS, 30)

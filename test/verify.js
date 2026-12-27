@@ -19,6 +19,10 @@ const { buildAtisCommand, buildAtisMessage } = require('../src/commands/atis');
 const { buildSessionCommand } = require('../src/commands/session');
 const { buildRosterCommand } = require('../src/commands/roster');
 const { buildApplyCommand, buildApplyAlertEmbed } = require('../src/commands/apply');
+const {
+  APPLY_SHEET_HEADERS,
+  applicationToRow,
+} = require('../src/services/applySheets');
 const { buildBotCommand } = require('../src/commands/bot');
 const { buildHelpCommand } = require('../src/commands/help');
 const {
@@ -96,8 +100,8 @@ console.log('Running vHKGFS Operations Bot (ATIS + Training) offline verificatio
 
   const applyJson = buildApplyCommand().toJSON();
   assert.strictEqual(applyJson.name, 'apply');
-  assert.strictEqual(applyJson.options.length, 5); // status, list, view, decide, recruitment (no onboard)
-  const sampleApplyEmbed = buildApplyAlertEmbed({
+  assert.strictEqual(applyJson.options.length, 6); // status, list, view, decide, recruitment, sync-sheets
+  const sampleApp = {
     id: 'APP-123456',
     status: 'Pending',
     submittedAt: '2026-12-27T12:00:00Z',
@@ -111,8 +115,10 @@ console.log('Running vHKGFS Operations Bot (ATIS + Training) offline verificatio
       vatsim_hours: '500',
       fleet_choice: 'Rotary Wing',
     },
-  }).toJSON();
+  };
+  const sampleApplyEmbed = buildApplyAlertEmbed(sampleApp).toJSON();
   assert.ok(sampleApplyEmbed.title.includes('APP-123456'));
+  assert.strictEqual(applicationToRow(sampleApp).length, APPLY_SHEET_HEADERS.length);
 
   const parsedRoster = parseRosterValues([
     ['Name', 'VATSIM CID', 'ID', 'Active'],

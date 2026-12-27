@@ -152,7 +152,8 @@ async function handleHelpCommand(interaction) {
         '`/apply list [status]` *(Admin)* — List applications & quiz scores',
         '`/apply view <ref_id>` *(Admin)* — View full application & quiz breakdown',
         '`/apply decide <ref_id> <status>` *(Admin)* — Approve, reject, or reset + optional DM',
-        '`/apply recruitment <open|close>` *(Admin)* — Open or close recruitment live'
+        '`/apply recruitment <open|close>` *(Admin)* — Open or close recruitment live',
+        '`/apply sync-sheets` *(Admin)* — Sync all applications to the Application Log sheet'
       );
     }
     embed.addFields({
