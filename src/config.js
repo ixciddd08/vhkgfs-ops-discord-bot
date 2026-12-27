@@ -100,6 +100,35 @@ const config = {
     database: process.env.MYSQL_DATABASE?.trim() || '',
     ssl: parseBool(process.env.MYSQL_SSL, false),
   },
+  apply: {
+    host:
+      process.env.APPLY_MYSQL_HOST?.trim() ||
+      process.env.MYSQL_HOST?.trim() ||
+      'localhost',
+    port: parsePositiveInt(
+      process.env.APPLY_MYSQL_PORT || process.env.MYSQL_PORT,
+      3306
+    ),
+    user:
+      process.env.APPLY_MYSQL_USER?.trim() ||
+      process.env.MYSQL_USER?.trim() ||
+      '',
+    password:
+      process.env.APPLY_MYSQL_PASSWORD !== undefined &&
+      process.env.APPLY_MYSQL_PASSWORD !== ''
+        ? process.env.APPLY_MYSQL_PASSWORD
+        : process.env.MYSQL_PASSWORD ?? '',
+    database: process.env.APPLY_MYSQL_DATABASE?.trim() || '',
+    ssl: parseBool(
+      process.env.APPLY_MYSQL_SSL || process.env.MYSQL_SSL,
+      false
+    ),
+    logChannelId: process.env.APPLY_LOG_CHANNEL_ID?.trim() || '',
+    pollIntervalSeconds: Math.max(
+      15,
+      parsePositiveInt(process.env.APPLY_POLL_INTERVAL_SECONDS, 30)
+    ),
+  },
   sheets: {
     spreadsheetId: process.env.GOOGLE_SHEETS_SPREADSHEET_ID?.trim() || '',
     tabName: process.env.GOOGLE_SHEETS_TAB_NAME?.trim() || 'Training Sessions',
@@ -114,6 +143,10 @@ const config = {
 
 function isMysqlConfigured() {
   return Boolean(config.mysql.user && config.mysql.database);
+}
+
+function isApplyMysqlConfigured() {
+  return Boolean(config.apply.user && config.apply.database);
 }
 
 function validateRequiredConfig() {
@@ -131,5 +164,6 @@ function validateRequiredConfig() {
 module.exports = {
   config,
   isMysqlConfigured,
+  isApplyMysqlConfigured,
   validateRequiredConfig,
 };

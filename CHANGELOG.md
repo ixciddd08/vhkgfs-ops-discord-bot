@@ -6,6 +6,19 @@ This project follows [Semantic Versioning](https://semver.org/): `vMAJOR.MINOR.P
 
 ---
 
+## [1.6.0] — 2026-12-27
+### Added
+- **Applications Suite (`/apply`)** connecting to a dedicated `apply.vhkgfs.org` MySQL database (`APPLY_MYSQL_DATABASE`, with optional separate `APPLY_MYSQL_HOST`, `APPLY_MYSQL_PORT`, `APPLY_MYSQL_USER`, `APPLY_MYSQL_PASSWORD`, `APPLY_MYSQL_SSL`):
+  - `/apply status <ref_id> <verify>` *(Everyone — private)* — Check application status verified by CID or Email.
+  - `/apply list [status]` *(Admin)* — List applications & auto-check quiz scores.
+  - `/apply view <ref_id>` *(Admin)* — View full answers & quiz rule breakdown.
+  - `/apply decide <ref_id> <status>` *(Admin)* — Approve, reject, or reset live on `apply.vhkgfs.org` with optional DM.
+  - `/apply recruitment <open|close>` *(Admin)* — Open or close recruitment live.
+- **Automatic New-Application Alerts (`APPLY_LOG_CHANNEL_ID`):** Replaces the Discord webhook with interactive alerts featuring **`View Details`**, **`Approve`**, and **`Reject`** buttons (tracks notified IDs in `apply_settings` so restarts never duplicate alerts).
+- Application connection status in **`/bot status`** and **`/apply`** entries in **`/help`**.
+
+---
+
 ## [1.5.0] — 2026-12-27
 ### Added
 - **`/announce edit` *(Admin)*** — Edit any announcement posted by this bot (paste its Message Link or ID) with a pre-filled modal, live edit preview, and in-place update preserving existing pings.

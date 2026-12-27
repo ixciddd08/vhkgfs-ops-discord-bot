@@ -18,6 +18,7 @@ const { SHEET_HEADERS, sessionToRow } = require('../src/services/sheets');
 const { buildAtisCommand, buildAtisMessage } = require('../src/commands/atis');
 const { buildSessionCommand } = require('../src/commands/session');
 const { buildRosterCommand } = require('../src/commands/roster');
+const { buildApplyCommand, buildApplyAlertEmbed } = require('../src/commands/apply');
 const { buildBotCommand } = require('../src/commands/bot');
 const { buildHelpCommand } = require('../src/commands/help');
 const {
@@ -92,6 +93,26 @@ console.log('Running vHKGFS Operations Bot (ATIS + Training) offline verificatio
   const rosterJson = buildRosterCommand().toJSON();
   assert.strictEqual(rosterJson.name, 'roster');
   assert.strictEqual(rosterJson.options.length, 4);
+
+  const applyJson = buildApplyCommand().toJSON();
+  assert.strictEqual(applyJson.name, 'apply');
+  assert.strictEqual(applyJson.options.length, 5); // status, list, view, decide, recruitment (no onboard)
+  const sampleApplyEmbed = buildApplyAlertEmbed({
+    id: 'APP-123456',
+    status: 'Pending',
+    submittedAt: '2026-12-27T12:00:00Z',
+    staffNote: '',
+    reviewedBy: '',
+    autoCheck: { verdict: 'Pass', passed: 10, totalRules: 10 },
+    answers: {
+      full_name: 'John Doe',
+      vatsim_cid: '1234567',
+      discord: 'johndoe',
+      vatsim_hours: '500',
+      fleet_choice: 'Rotary Wing',
+    },
+  }).toJSON();
+  assert.ok(sampleApplyEmbed.title.includes('APP-123456'));
 
   const parsedRoster = parseRosterValues([
     ['Name', 'VATSIM CID', 'ID', 'Active'],

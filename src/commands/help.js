@@ -21,6 +21,7 @@ function buildHelpCommand() {
           { name: 'Operations (/atis)', value: 'ops' },
           { name: 'Training Tracker (/session)', value: 'training' },
           { name: 'Crew Roster (/roster)', value: 'roster' },
+          { name: 'Applications (/apply)', value: 'apply' },
           { name: 'Bot Administration (/bot)', value: 'bot' }
         )
     )
@@ -141,7 +142,27 @@ async function handleHelpCommand(interaction) {
     });
   }
 
-  // 4. Bot Administration
+  // 4. Applications
+  if (category === 'all' || category === 'apply') {
+    const applyLines = [
+      '`/apply status <ref_id> <verify>` — Check your application status privately',
+    ];
+    if (showAdmin) {
+      applyLines.push(
+        '`/apply list [status]` *(Admin)* — List applications & quiz scores',
+        '`/apply view <ref_id>` *(Admin)* — View full application & quiz breakdown',
+        '`/apply decide <ref_id> <status>` *(Admin)* — Approve, reject, or reset + optional DM',
+        '`/apply recruitment <open|close>` *(Admin)* — Open or close recruitment live'
+      );
+    }
+    embed.addFields({
+      name: 'Applications (apply.vhkgfs.org)',
+      value: applyLines.join('\n'),
+      inline: false,
+    });
+  }
+
+  // 5. Bot Administration
   if ((category === 'all' || category === 'bot') && (showMentor || showAdmin)) {
     const botLines = [];
     if (showMentor) {

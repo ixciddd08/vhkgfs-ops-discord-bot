@@ -7,6 +7,7 @@ const {
   validateRequiredConfig,
 } = require('./src/config');
 const db = require('./src/db/mysql');
+const applyDb = require('./src/db/applyMysql');
 const { initSheets, isSheetsEnabled } = require('./src/services/sheets');
 const { initRoster, isRosterEnabled } = require('./src/services/roster');
 const { startScheduler, stopScheduler } = require('./src/services/scheduler');
@@ -36,6 +37,15 @@ const {
   handleAnnounceButton,
 } = require('./src/commands/announce');
 const {
+  buildApplyCommand,
+  handleApplyAutocomplete,
+  handleApplyCommand,
+  handleApplyButton,
+  handleApplyModal,
+  startApplyWatcher,
+  stopApplyWatcher,
+} = require('./src/commands/apply');
+const {
   buildRosterCommand,
   handleRosterAutocomplete,
   handleRosterCommand,
@@ -60,6 +70,8 @@ const healthServer = http.createServer((req, res) => {
       atisEnabled: true,
       trainingMySqlReady: dbReady,
       mysqlError,
+      applyMySqlReady: applyDb.isApplyReady(),
+      applyError: applyDb.getApplyError(),
       googleSheetsEnabled: isSheetsEnabled(),
       crewRosterEnabled: isRosterEnabled(),
       utcNow: new Date().toISOString(),
@@ -83,6 +95,7 @@ async function registerSlashCommands() {
     buildAnnounceCommand().toJSON(),
     buildSessionCommand().toJSON(),
     buildRosterCommand().toJSON(),
+    buildApplyCommand().toJSON(),
     buildBotCommand().toJSON(),
   ];
 
@@ -95,13 +108,13 @@ async function registerSlashCommands() {
       { body }
     );
     console.log(
-      `Registered /help, /atis, /announce, /session, /roster, and /bot slash commands for guild ${config.discord.guildId}.`
+      `Registered /help, /atis, /announce, /session, /roster, /apply, and /bot slash commands for guild ${config.discord.guildId}.`
     );
   } else {
     await rest.put(Routes.applicationCommands(config.discord.clientId), {
       body,
     });
-    console.log('Registered /help, /atis, /announce, /session, /roster, and /bot slash commands globally.');
+    console.log('Registered /help, /atis, /announce, /session, /roster, /apply, and /bot slash commands globally.');
   }
 }
 
@@ -118,6 +131,9 @@ client.once('clientReady', async () => {
   startAtisAutoUpdater();
   if (dbReady) {
     startScheduler(client, db);
+  }
+  if (applyDb.isApplyReady()) {
+    startApplyWatcher(client);
   }
 });
 
@@ -137,6 +153,8 @@ client.on('interactionCreate', async (interaction) => {
         await handleAutocomplete(interaction, db);
       } else if (interaction.commandName === 'roster') {
         await handleRosterAutocomplete(interaction);
+      } else if (interaction.commandName === 'apply') {
+        await handleApplyAutocomplete(interaction);
       }
       return;
     }
@@ -153,6 +171,8 @@ client.on('interactionCreate', async (interaction) => {
           return;
         }
         await handleSessionQuickCompleteModal(interaction, db);
+      } else if (interaction.customId.startsWith('apply_decide_modal:')) {
+        await handleApplyModal(interaction);
       }
       return;
     }
@@ -189,6 +209,10 @@ client.on('interactionCreate', async (interaction) => {
           return;
         }
         await handleSessionQuickCompleteButton(interaction, db);
+        return;
+      }
+      if (interaction.customId.startsWith('apply_btn:')) {
+        await handleApplyButton(interaction);
         return;
       }
       if (interaction.customId.startsWith('session_page:')) {
@@ -230,6 +254,7 @@ client.on('interactionCreate', async (interaction) => {
             mysqlError,
             sheetsEnabled: isSheetsEnabled(),
             rosterEnabled: isRosterEnabled(),
+            applyReady: applyDb.isApplyReady(),
           }),
           restart: () => shutdown('DISCORD_RESTART_COMMAND', 1),
         });
@@ -238,6 +263,11 @@ client.on('interactionCreate', async (interaction) => {
 
       if (interaction.commandName === 'roster') {
         await handleRosterCommand(interaction);
+        return;
+      }
+
+      if (interaction.commandName === 'apply') {
+        await handleApplyCommand(interaction);
         return;
       }
 
@@ -295,6 +325,7 @@ async function start() {
 
     await initSheets();
     await initRoster();
+    await applyDb.initApplyDatabase();
 
     try {
       await client.login(config.discord.token);
@@ -313,6 +344,7 @@ async function shutdown(signal, exitCode = 0) {
   console.log(`Received ${signal}, shutting down gracefully (exit code ${exitCode})...`);
   stopAtisAutoUpdater();
   stopScheduler();
+  stopApplyWatcher();
   try {
     client.destroy();
   } catch {
@@ -320,6 +352,11 @@ async function shutdown(signal, exitCode = 0) {
   }
   try {
     await db.closeDatabase();
+  } catch {
+    // ignore
+  }
+  try {
+    await applyDb.closeApplyDatabase();
   } catch {
     // ignore
   }

@@ -89,6 +89,13 @@ async function handleBotCommand(interaction, runtime) {
           inline: true,
         },
         {
+          name: 'Applications (apply.vhkgfs.org)',
+          value: status.applyReady
+            ? `Connected (\`${config.apply.database}\`)${config.apply.logChannelId ? `\nAlerts → <#${config.apply.logChannelId}>` : ''}`
+            : 'Disabled (set `APPLY_MYSQL_DATABASE`)',
+          inline: true,
+        },
+        {
           name: 'ATIS Module',
           value: `Active (auto-refresh every **${config.atis.updateIntervalMinutes}m**)`,
           inline: true,
