@@ -262,7 +262,7 @@ async function handleRosterCommand(interaction) {
         { name: 'Sheet Footer', value: `\`${added.lastUpdated}\``, inline: true }
       )
       .setFooter({
-        text: `Updated by ${formatUserLabel(interaction.user)} • Live on roster.vhkgfs.org`,
+        text: `Updated by ${formatUserLabel(interaction.user, interaction.member)} • Live on roster.vhkgfs.org`,
       })
       .setTimestamp();
 
@@ -291,7 +291,7 @@ async function handleRosterCommand(interaction) {
         { name: 'Sheet Footer', value: `\`${updated.lastUpdated}\``, inline: true }
       )
       .setFooter({
-        text: `Updated by ${formatUserLabel(interaction.user)} • Live on roster.vhkgfs.org`,
+        text: `Updated by ${formatUserLabel(interaction.user, interaction.member)} • Live on roster.vhkgfs.org`,
       })
       .setTimestamp();
 
@@ -315,7 +315,7 @@ async function handleRosterCommand(interaction) {
         { name: 'Sheet Footer', value: `\`${result.lastUpdated}\``, inline: false }
       )
       .setFooter({
-        text: `Removed by ${formatUserLabel(interaction.user)} • Live on roster.vhkgfs.org`,
+        text: `Removed by ${formatUserLabel(interaction.user, interaction.member)} • Live on roster.vhkgfs.org`,
       })
       .setTimestamp();
 

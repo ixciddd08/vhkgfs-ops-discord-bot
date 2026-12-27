@@ -13,7 +13,7 @@ const {
   formatUtc,
   escapeCsvCell,
 } = require('../utils/time');
-const { isMentor, isAdmin, formatUserLabel } = require('../utils/permissions');
+const { isMentor, isAdmin, resolveMemberLabel } = require('../utils/permissions');
 const {
   buildSessionEmbed,
   buildSessionListEmbed,
@@ -543,12 +543,18 @@ async function handleSessionCommand(interaction, db) {
     const forumThreadId = inThread ? interaction.channel.id : null;
     const forumThreadUrl = inThread ? interaction.channel.url : null;
 
+    const [traineeLabel, mentorLabel, callerLabel] = await Promise.all([
+      resolveMemberLabel(interaction, trainee, 'trainee'),
+      resolveMemberLabel(interaction, mentor, interaction.options.getUser('mentor') ? 'mentor' : null),
+      resolveMemberLabel(interaction, interaction.user),
+    ]);
+
     const session = await db.createSession({
       guildId: interaction.guildId,
       traineeId: trainee.id,
-      traineeTag: formatUserLabel(trainee),
+      traineeTag: traineeLabel,
       mentorId: mentor.id,
-      mentorTag: formatUserLabel(mentor),
+      mentorTag: mentorLabel,
       scheduledDate,
       topic,
       aircraft,
@@ -556,7 +562,7 @@ async function handleSessionCommand(interaction, db) {
       forumThreadId,
       forumThreadUrl,
       createdById: interaction.user.id,
-      createdByTag: formatUserLabel(interaction.user),
+      createdByTag: callerLabel,
     });
 
     const [logRes, dmRes, sheetRes] = await Promise.all([
@@ -602,9 +608,10 @@ async function handleSessionCommand(interaction, db) {
     const trainee = interaction.options.getUser('trainee');
     const notesRaw = interaction.options.getString('notes');
 
+    const callerLabel = await resolveMemberLabel(interaction, interaction.user);
     const updates = {
       updatedById: interaction.user.id,
-      updatedByTag: formatUserLabel(interaction.user),
+      updatedByTag: callerLabel,
     };
     const changes = [];
 
@@ -630,12 +637,12 @@ async function handleSessionCommand(interaction, db) {
     }
     if (mentor) {
       updates.mentorId = mentor.id;
-      updates.mentorTag = formatUserLabel(mentor);
+      updates.mentorTag = await resolveMemberLabel(interaction, mentor, 'mentor');
       changes.push(`• **Mentor:** <@${mentor.id}>`);
     }
     if (trainee) {
       updates.traineeId = trainee.id;
-      updates.traineeTag = formatUserLabel(trainee);
+      updates.traineeTag = await resolveMemberLabel(interaction, trainee, 'trainee');
       changes.push(`• **Trainee:** <@${trainee.id}>`);
     }
     if (notesRaw !== null) {
@@ -693,12 +700,13 @@ async function handleSessionCommand(interaction, db) {
       );
     }
 
+    const callerLabel = await resolveMemberLabel(interaction, interaction.user);
     const completed = await db.completeSession(existing.id, {
       status: outcome,
       remarks,
       staffNotes,
       updatedById: interaction.user.id,
-      updatedByTag: formatUserLabel(interaction.user),
+      updatedByTag: callerLabel,
     });
 
     const tasks = [
@@ -749,10 +757,11 @@ async function handleSessionCommand(interaction, db) {
       );
     }
 
+    const callerLabel = await resolveMemberLabel(interaction, interaction.user);
     const cancelled = await db.cancelSession(existing.id, {
       cancelReason: reason,
       updatedById: interaction.user.id,
-      updatedByTag: formatUserLabel(interaction.user),
+      updatedByTag: callerLabel,
     });
 
     const [logRes, dmRes, sheetRes] = await Promise.all([
@@ -845,7 +854,8 @@ async function handleSessionCommand(interaction, db) {
     } else if (sub === 'history') {
       const trainee = interaction.options.getUser('trainee', true);
       traineeId = trainee.id;
-      title = `Training History — ${formatUserLabel(trainee)}`;
+      const traineeLabel = await resolveMemberLabel(interaction, trainee, 'trainee');
+      title = `Training History — ${traineeLabel}`;
       filterParts.push(`Trainee: <@${trainee.id}>`);
     } else if (sub === 'mine') {
       traineeId = interaction.user.id;

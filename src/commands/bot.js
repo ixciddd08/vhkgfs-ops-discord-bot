@@ -138,7 +138,7 @@ async function handleBotCommand(interaction, runtime) {
       });
     }
 
-    const actor = formatUserLabel(interaction.user);
+    const actor = formatUserLabel(interaction.user, interaction.member);
     console.log(`Restart requested via /bot restart by ${actor} (${interaction.user.id})`);
 
     await interaction.reply({

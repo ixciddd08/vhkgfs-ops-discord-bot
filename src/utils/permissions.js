@@ -29,17 +29,38 @@ function isMentor(member, config) {
   return isAdmin(member, config) || hasAnyRole(member, config.discord.mentorRoleIds);
 }
 
-function formatUserLabel(user) {
-  if (!user) return 'Unknown User';
-  const username = user.username || user.tag || String(user.id || 'unknown');
-  if (user.globalName && user.globalName !== username) {
-    return `${user.globalName} (@${username})`;
+function formatUserLabel(user, member = null) {
+  if (member) {
+    const nickname = typeof member.nickname === 'string' ? member.nickname.trim() : '';
+    if (nickname) return nickname;
+    const displayName =
+      typeof member.displayName === 'string' ? member.displayName.trim() : '';
+    if (displayName) return displayName;
+    if (!user && member.user) user = member.user;
   }
-  return `@${username}`;
+  if (!user) return 'Unknown User';
+  const globalName = typeof user.globalName === 'string' ? user.globalName.trim() : '';
+  if (globalName) return globalName;
+  return user.username || user.tag || String(user.id || 'unknown');
+}
+
+async function resolveMemberLabel(interaction, user, optionName = null) {
+  if (!user) return 'Unknown User';
+  let member = optionName ? interaction.options?.getMember?.(optionName) : null;
+  if (!member && interaction.user && user.id === interaction.user.id) {
+    member = interaction.member || null;
+  }
+  if (!member && interaction.guild?.members) {
+    member =
+      interaction.guild.members.cache?.get(user.id) ||
+      (await interaction.guild.members.fetch(user.id).catch(() => null));
+  }
+  return formatUserLabel(user, member);
 }
 
 module.exports = {
   isAdmin,
   isMentor,
   formatUserLabel,
+  resolveMemberLabel,
 };

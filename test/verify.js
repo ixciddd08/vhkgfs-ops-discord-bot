@@ -159,8 +159,19 @@ console.log('Running vHKGFS Operations Bot (ATIS + Training) offline verificatio
   assert.strictEqual(isAdmin(adminMember, fakeConfig), true);
   assert.strictEqual(isMentor(traineeMember, fakeConfig), false);
   assert.strictEqual(
-    formatUserLabel({ username: 'pilot1', globalName: 'GFS00' }),
-    'GFS00 (@pilot1)'
+    formatUserLabel(
+      { username: 'pilot1', globalName: 'DisplayName' },
+      { nickname: 'GFS00 | Sample' }
+    ),
+    'GFS00 | Sample'
+  );
+  assert.strictEqual(
+    formatUserLabel({ username: 'pilot1', globalName: 'DisplayName' }),
+    'DisplayName'
+  );
+  assert.strictEqual(
+    formatUserLabel({ username: 'pilot1' }),
+    'pilot1'
   );
   console.log('PASS: Role permission checks');
 }

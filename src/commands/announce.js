@@ -218,7 +218,7 @@ async function handleAnnounceCommand(interaction) {
   const token = crypto.randomBytes(6).toString('hex');
   drafts.set(token, {
     ownerId: interaction.user.id,
-    authorTag: formatUserLabel(interaction.user),
+    authorTag: formatUserLabel(interaction.user, interaction.member),
     guildId: interaction.guildId,
     channelId: targetChannel.id,
     type,

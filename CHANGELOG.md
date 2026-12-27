@@ -6,6 +6,12 @@ This project follows [Semantic Versioning](https://semver.org/): `vMAJOR.MINOR.P
 
 ---
 
+## [1.4.2] — 2026-12-27
+### Changed
+- Training records (`/session`), roster footers (`/roster`), announcements (`/announce`), and `/bot restart` logs now use each member's **Server Nickname** only (e.g. `GFS99 | Pilot Name`), falling back to Discord display name and then username if no nickname is set.
+
+---
+
 ## [1.4.1] — 2026-12-25
 ### Changed
 - Replaced placeholder `/session` topic presets in `config/presets.json` with the 11 official vHKGFS syllabus modules (Module 1 VFR, Module 2 IFR, and Module 3 Mission Training — excluding `Module 1 Quiz`; custom text remains enabled).
