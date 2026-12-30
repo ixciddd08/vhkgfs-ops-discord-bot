@@ -8,8 +8,7 @@ This project follows [Semantic Versioning](https://semver.org/): `vMAJOR.MINOR.P
 
 ## [1.8.0] — 2026-12-30
 ### Added
-- **Automated Decision Email Trigger:** Approving or rejecting an application via `/apply decide` or the quick **`Approve` / `Reject`** alert buttons now calls `apply.vhkgfs.org/api/app.php` (`action: send_decision_email`) using `APPLY_EMAIL_SECRET` and reports email delivery status in Discord.
-- Added `APPLY_EMAIL_API_URL` (defaults to `https://apply.vhkgfs.org/api/app.php`) and `APPLY_EMAIL_SECRET` config options.
+- **Automated Decision Email Trigger**
 
 ---
 
