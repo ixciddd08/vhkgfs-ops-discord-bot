@@ -334,6 +334,33 @@ async function handleApplyAutocomplete(interaction) {
   }
 }
 
+async function triggerDecisionEmail(app) {
+  if (!app || (app.status !== 'Approved' && app.status !== 'Rejected')) {
+    return { sent: false, reason: 'not applicable' };
+  }
+  if (!config.apply.emailSecret || !config.apply.emailApiUrl) {
+    return { sent: false, reason: 'APPLY_EMAIL_SECRET not set' };
+  }
+  try {
+    const res = await fetch(config.apply.emailApiUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'send_decision_email',
+        secret: config.apply.emailSecret,
+        id: app.id,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) {
+      return { sent: false, reason: data.error || `HTTP ${res.status}` };
+    }
+    return { sent: Boolean(data.emailSent), reason: data.emailSent ? 'ok' : 'SMTP skipped/failed' };
+  } catch (err) {
+    return { sent: false, reason: err.message };
+  }
+}
+
 async function sendDecisionDm(client, targetUser, app) {
   const color = STATUS_COLORS[app.status] ?? 0x1d6fd8;
   const embed = new EmbedBuilder()
@@ -497,6 +524,7 @@ async function handleApplyCommand(interaction) {
     }
 
     const sheetRes = await syncApplicationRow(updated);
+    const emailRes = await triggerDecisionEmail(updated);
 
     logAudit(interaction, {
       action: `/apply decide — ${updated.id}`,
@@ -516,8 +544,13 @@ async function handleApplyCommand(interaction) {
         : `\n• **DM:** Could not DM <@${targetUser.id}> (DMs may be closed).`;
     }
 
+    const emailNote =
+      updated.status === 'Pending'
+        ? ''
+        : `\n• **Email:** ${emailRes.sent ? 'Sent' : `Skipped (${emailRes.reason})`}`;
+
     return interaction.editReply({
-      content: `Updated **${updated.id}** (${updated.answers.full_name || 'Applicant'}) to **${updated.status}** (by ${reviewer}).\n• **Google Sheet:** ${sheetRes.synced ? 'Synced' : `Skipped (${sheetRes.reason})`}${dmNote}`,
+      content: `Updated **${updated.id}** (${updated.answers.full_name || 'Applicant'}) to **${updated.status}** (by ${reviewer}).\n• **Google Sheet:** ${sheetRes.synced ? 'Synced' : `Skipped (${sheetRes.reason})`}${emailNote}${dmNote}`,
       embeds: [buildApplyAlertEmbed(updated)],
     });
   }
@@ -651,6 +684,7 @@ async function handleApplyModal(interaction) {
   }
 
   const sheetRes = await syncApplicationRow(updated);
+  const emailRes = await triggerDecisionEmail(updated);
 
   // Update original alert card in place if present
   if (interaction.message?.edit) {
@@ -673,7 +707,7 @@ async function handleApplyModal(interaction) {
   });
 
   await interaction.editReply(
-    `Updated **${updated.id}** to **${updated.status}** (by ${reviewer}).\n• **Google Sheet:** ${sheetRes.synced ? 'Synced' : `Skipped (${sheetRes.reason})`}`
+    `Updated **${updated.id}** to **${updated.status}** (by ${reviewer}).\n• **Google Sheet:** ${sheetRes.synced ? 'Synced' : `Skipped (${sheetRes.reason})`}\n• **Email:** ${emailRes.sent ? 'Sent' : `Skipped (${emailRes.reason})`}`
   );
   return true;
 }

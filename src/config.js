@@ -133,6 +133,10 @@ const config = {
       15,
       parsePositiveInt(process.env.APPLY_POLL_INTERVAL_SECONDS, 30)
     ),
+    emailApiUrl:
+      process.env.APPLY_EMAIL_API_URL?.trim() ||
+      'https://apply.vhkgfs.org/api/app.php',
+    emailSecret: process.env.APPLY_EMAIL_SECRET?.trim() || '',
   },
   sheets: {
     spreadsheetId: process.env.GOOGLE_SHEETS_SPREADSHEET_ID?.trim() || '',
